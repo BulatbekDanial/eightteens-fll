@@ -112,6 +112,7 @@ tfoot td{font-weight:800;font-size:16px;background:#0b1c48;border-bottom:0}
 footer{border-top:1px solid var(--line);padding-block:28px 40px;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#team-doc:not([hidden]){display:flex;flex-direction:column;gap:6px}.tdmsg{font-size:13px;color:var(--muted,#6b7a99)}
 </style>
 </head>
 <body>
@@ -184,6 +185,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <div class="dcard">
       <div class="warn"><b>Неофициальная копия.</b> Это черновик для ознакомления: на каждой странице водяной знак EightTeens, копирование текста из PDF отключено.</div>
       <a class="btn pri" href="docs/TazaSu_documentation_unofficial.pdf" download="TazaSu_EightTeens_unofficial.pdf">Скачать PDF (24 стр., неофициальная копия)</a>
+      <div id="team-doc" hidden><button class="btn pri" type="button" id="team-doc-btn">Скачать оригинал без водяного знака (команда)</button><span class="tdmsg" id="team-doc-msg"></span></div>
       <ul><li>Версия для судей и экспертов выдаётся командой лично.</li><li>Использование материалов без разрешения EightTeens запрещено.</li><li>Есть вопросы или замечания к проекту — напишите нам через сайт.</li></ul>
       <a class="btn" href="../index.html#contact">Написать команде</a>
       <span class="pcount" id="pcount">Страница 1 из 24</span>
@@ -195,6 +197,30 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <footer><div class="wrap"><span>© 2026 EightTeens · НИШ Актау · FIRST LEGO League Challenge</span><a href="../index.html">На сайт команды</a></div></footer>
 
+<script src="../config.js?v=3"></script>
+<script>
+/* оригинал документации: кнопка видна только команде, вошедшей на главной; файл отдаёт Google по токену */
+(function(){
+  let token = ""; try{ token = sessionStorage.getItem("et_token") || ""; }catch(e){}
+  const url = String(window.EIGHTTEENS_SCRIPT_URL || "");
+  const box = document.getElementById("team-doc");
+  if(!token || !url || !box) return;
+  box.hidden = false;
+  const btn = document.getElementById("team-doc-btn"), msg = document.getElementById("team-doc-msg");
+  btn.onclick = async () => {
+    btn.disabled = true; msg.textContent = "Скачиваем…";
+    try{
+      const r = await fetch(url, { method:"POST", body: JSON.stringify({ action:"file", token, key:"doc" }) });
+      const j = await r.json();
+      if(!j.ok) throw new Error(j.error);
+      const bin = atob(j.data), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u], { type: j.mime || "application/pdf" })); a.download = j.name || "TazaSu_documentation.pdf"; document.body.appendChild(a); a.click(); a.remove();
+      msg.textContent = "";
+    }catch(err){ msg.textContent = err.message === "auth" ? "Сессия истекла — войдите заново на главной." : err.message === "not_found" ? "Оригинал ещё не загружен: редактор → «Проект и робот»." : "Не получилось скачать."; }
+    btn.disabled = false;
+  };
+})();
+</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/GLTFLoader.js"></script>

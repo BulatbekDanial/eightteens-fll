@@ -30,7 +30,7 @@ window.SITE_DEFAULT = {
   },
   stats: [
     { value: "8", label: { en: "team members", ru: "участников", kk: "қатысушы" } },
-    { value: "15", label: { en: "missions on the table", ru: "миссий на поле", kk: "алаңдағы миссия" } },
+    { value: "300", label: { en: "our max Robot Game score", ru: "наш максимум очков по роботу", kk: "робот бойынша ең жоғары ұпайымыз" } },
     { value: "4", label: { en: "stages this season", ru: "этапа в сезоне", kk: "маусым кезеңі" } },
     { value: "1", label: { en: "goal: Nationals", ru: "цель: республика", kk: "мақсат: республика" } }
   ],
@@ -64,6 +64,7 @@ window.SITE_DEFAULT = {
     ]
   },
   project: {
+    docOriginal: null,
     title: { en: "Innovation Project", ru: "Инновационный проект", kk: "Инновациялық жоба" },
     name: "TazaSu",
     lead: {
@@ -124,18 +125,43 @@ window.SITE_DEFAULT = {
       { k: { en: "Code", ru: "Код", kk: "Код" }, v: { en: "Python · Pybricks", ru: "Python · Pybricks", kk: "Python · Pybricks" } },
       { k: { en: "Runs", ru: "Заезды", kk: "Жүрістер" }, v: { en: "6 runs in 2:30", ru: "6 заездов за 2:30", kk: "2:30 ішінде 6 жүріс" } }
     ],
-    best: "000",
-    bestLabel: { en: "best training score", ru: "лучший результат на тренировке", kk: "жаттығудағы ең жақсы нәтиже" },
+    best: "300",
+    bestLabel: { en: "our max Robot Game score", ru: "максимум очков по роботу", kk: "робот бойынша ең жоғары ұпай" },
     photo: ""
   },
   season: {
     title: { en: "Season 2026–2027", ru: "Сезон 2026–2027", kk: "2026–2027 маусымы" },
     note: { en: "Dates are local (Aktau, UTC+5).", ru: "Даты по местному времени (Актау, UTC+5).", kk: "Күндер жергілікті уақыт бойынша (Ақтау, UTC+5)." },
     events: [
-      { date: "2026-10-16", end: "", name: { en: "Mangystau Scrimmage", ru: "Скримидж Мангистау", kk: "Маңғыстау скримиджі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" } },
-      { date: "2026-12-05", end: "2026-12-06", name: { en: "Mangystau Regional", ru: "Региональный этап Мангистау", kk: "Маңғыстау облыстық кезеңі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" } },
-      { date: "2027-01-16", end: "2027-01-17", name: { en: "Batys Qualifier", ru: "Квалификация Batys", kk: "Batys іріктеуі" }, place: { en: "Aktobe", ru: "Актобе", kk: "Ақтөбе" }, result: { en: "", ru: "", kk: "" } },
-      { date: "2027-02-01", end: "", approx: true, name: { en: "National Championship", ru: "Республиканский этап", kk: "Республикалық кезең" }, place: { en: "Astana", ru: "Астана", kk: "Астана" }, result: { en: "", ru: "", kk: "" } }
+      { id: "scrimmage", date: "2026-10-16", end: "", time: "10:00", name: { en: "Mangystau Scrimmage", ru: "Скримидж Мангистау", kk: "Маңғыстау скримиджі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" }, schedule: null },
+      { id: "regional", date: "2026-12-05", end: "2026-12-06", time: "09:00", name: { en: "Mangystau Regional", ru: "Региональный этап Мангистау", kk: "Маңғыстау облыстық кезеңі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" }, schedule: null },
+      { id: "batys", date: "2027-01-16", end: "2027-01-17", time: "09:00", name: { en: "Batys Qualifier", ru: "Квалификация Batys", kk: "Batys іріктеуі" }, place: { en: "Aktobe", ru: "Актобе", kk: "Ақтөбе" }, result: { en: "", ru: "", kk: "" }, schedule: null },
+      { id: "national", date: "2027-02-01", end: "", time: "09:00", approx: true, name: { en: "National Championship", ru: "Республиканский этап", kk: "Республикалық кезең" }, place: { en: "Astana", ru: "Астана", kk: "Астана" }, result: { en: "", ru: "", kk: "" }, schedule: null }
+    ]
+  },
+  shop: {
+    title: { en: "Shop", ru: "Магазин", kk: "Дүкен" },
+    lead: { en: "Robot models, build guides, stickers and FLL merch from our team. Digital files arrive by email.", ru: "Модели роботов, инструкции, стикеры и мерч от нашей команды. Цифровые файлы приходят на почту.", kk: "Робот модельдері, нұсқаулықтар, стикерлер және командамыздың мерчі. Цифрлық файлдар поштаға келеді." },
+    currency: "₸",
+    payUrl: "",
+    payNote: { en: "We will send payment details to your email. After payment, the files come in a separate email.", ru: "Реквизиты для оплаты пришлём на почту. После оплаты файлы придут отдельным письмом.", kk: "Төлем деректемелерін поштаға жібереміз. Төлемнен кейін файлдар бөлек хатпен келеді." },
+    products: [
+      { id: "tazasu-3d", cat: "model", digital: true, price: 3000, img: "", name: { en: "TazaSu 3D model", ru: "3D-модель TazaSu", kk: "TazaSu 3D-моделі" }, desc: { en: "Blender file and GLB of our floating trash-collector robot.", ru: "Файл Blender и GLB нашего робота-уборщика для воды.", kk: "Судағы қоқыс жинайтын роботымыздың Blender және GLB файлы." }, file: null },
+      { id: "robot-guide", cat: "guide", digital: true, price: 2500, img: "", name: { en: "Robot build guide", ru: "Инструкция по сборке робота", kk: "Робот құрастыру нұсқаулығы" }, desc: { en: "Step-by-step PDF for our SPIKE Prime base robot.", ru: "Пошаговый PDF для нашей базы на SPIKE Prime.", kk: "SPIKE Prime базамызға арналған қадамдық PDF." }, file: null },
+      { id: "route-pack", cat: "guide", digital: true, price: 0, img: "", name: { en: "Route Studio starter pack", ru: "Стартовый набор Route Studio", kk: "Route Studio бастапқы жинағы" }, desc: { en: "Example routes and a quick guide. Free.", ru: "Примеры маршрутов и короткая инструкция. Бесплатно.", kk: "Маршрут мысалдары мен қысқа нұсқаулық. Тегін." }, file: null },
+      { id: "stickers", cat: "stickers", digital: true, price: 990, img: "", name: { en: "EightTeens sticker pack", ru: "Стикерпак EightTeens", kk: "EightTeens стикерпагы" }, desc: { en: "Telegram stickers and print-ready PNGs.", ru: "Стикеры для Telegram и PNG для печати.", kk: "Telegram стикерлері және басып шығаруға арналған PNG." }, file: null },
+      { id: "tshirt", cat: "merch", digital: false, price: 7000, img: "", name: { en: "EightTeens T-shirt", ru: "Футболка EightTeens", kk: "EightTeens футболкасы" }, desc: { en: "Navy T-shirt with the ET logo. Pick-up in Aktau.", ru: "Тёмно-синяя футболка с логотипом ET. Самовывоз в Актау.", kk: "ET логотипі бар қою көк футболка. Ақтауда өзі алып кету." }, file: null }
+    ]
+  },
+  first: {
+    title: { en: "Other FIRST categories", ru: "Другие категории FIRST", kk: "Басқа FIRST санаттары" },
+    lead: { en: "This site is about our FLL Challenge team. We are building a separate site about all FIRST programs.", ru: "Этот сайт — про нашу команду FLL Challenge. Мы готовим отдельный сайт обо всех программах FIRST.", kk: "Бұл сайт — FLL Challenge командамыз туралы. Барлық FIRST бағдарламалары туралы жеке сайт дайындап жатырмыз." },
+    url: "",
+    items: [
+      { code: "FLL Explore", name: { en: "Ages 6–10", ru: "6–10 лет", kk: "6–10 жас" }, text: { en: "Learning through play with LEGO models.", ru: "Знакомство с инженерией через игру и модели LEGO.", kk: "LEGO модельдерімен ойын арқылы инженерияға кіріспе." } },
+      { code: "FLL Challenge", name: { en: "Ages 9–16", ru: "9–16 лет", kk: "9–16 жас" }, text: { en: "Our category: robot game, innovation project and Core Values.", ru: "Наша категория: робот, инновационный проект и Core Values.", kk: "Біздің санат: робот, инновациялық жоба және Core Values." }, current: true },
+      { code: "FTC", name: { en: "FIRST Tech Challenge", ru: "FIRST Tech Challenge", kk: "FIRST Tech Challenge" }, text: { en: "Ages 12–18. Bigger robots built from metal kits and coded in Java.", ru: "12–18 лет. Большие роботы из металлических наборов, код на Java.", kk: "12–18 жас. Металл жинақтардан жасалған үлкен роботтар, Java коды." } },
+      { code: "FRC", name: { en: "FIRST Robotics Competition", ru: "FIRST Robotics Competition", kk: "FIRST Robotics Competition" }, text: { en: "Ages 14–18. Industrial-size robots and a real engineering team.", ru: "14–18 лет. Роботы промышленного размера и настоящая инженерная команда.", kk: "14–18 жас. Өнеркәсіптік көлемдегі роботтар және нағыз инженерлік команда." } }
     ]
   },
   gallery: [

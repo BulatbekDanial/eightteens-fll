@@ -152,9 +152,9 @@ if(fine && !reduced()){
 }
 
 /* ---------- магнитные кнопки, наклон и подсветка карточек ---------- */
-const MAG = ".btn, .iconbtn, .lang button, nav.links a, .totop, .porthole, .seg button";
+const MAG = ".btn, .iconbtn, .lang button, nav.links a, .totop, .porthole, .seg button, .cart-fab";
 const TILT = ".badge, .robot-pic, .tl-card, .rcard, .facts > div, .about article, .feat li";
-const GLOW = ".badge, .tl-card, .rcard, .facts > div, .about article, form.box, .feat li, .plist li, .titleblock .tb-c, .contacts a, .contacts .mailpill";
+const GLOW = ".badge, .tl-card, .rcard, .sp-card, .pcard, .first-card, .facts > div, .about article, form.box, .feat li, .plist li, .titleblock .tb-c, .contacts a, .contacts .mailpill";
 let magEl = null, tiltEl = null, glowEl = null;
 if(fine && !reduced()){
   document.addEventListener("pointermove", e => {

@@ -48,7 +48,7 @@ const loc = (en, ru, kk) => ({ en, ru, kk: kk ?? ru });
 
 /* ================= UI strings ================= */
 const UI = {
-  nav: { about: loc("About","О нас","Біз туралы"), team: loc("Team","Команда","Команда"), project: loc("Project","Проект","Жоба"), tazasu: loc("Mini-game","Игра","Ойын"), studio: loc("Route Studio","Route Studio","Route Studio"), robot: loc("Robot","Робот","Робот"), season: loc("Season","Сезон","Маусым"), gallery: loc("Gallery","Галерея","Галерея"), faq: loc("FAQ","Вопросы","Сұрақтар"), reviews: loc("Feedback","Отзывы","Пікірлер"), contact: loc("Contact","Контакты","Байланыс") },
+  nav: { about: loc("About","О нас","Біз туралы"), team: loc("Team","Команда","Команда"), project: loc("Project","Проект","Жоба"), tazasu: loc("Mini-game","Игра","Ойын"), studio: loc("Route Studio","Route Studio","Route Studio"), robot: loc("Robot","Робот","Робот"), season: loc("Season","Сезон","Маусым"), gallery: loc("Gallery","Галерея","Галерея"), shop: loc("Shop","Магазин","Дүкен"), first: loc("FIRST","FIRST","FIRST"), faq: loc("FAQ","Вопросы","Сұрақтар"), reviews: loc("Feedback","Отзывы","Пікірлер"), contact: loc("Contact","Контакты","Байланыс") },
   writeUs: loc("Write to us","Написать нам","Бізге жазу"),
   heroCta: loc("Our project","Наш проект","Біздің жоба"),
   playGame: loc("Play the mini-game","Сыграть в мини-игру","Шағын ойынды ойнау"),
@@ -96,7 +96,15 @@ const UI = {
   orgLogin: loc("Team login","Вход для команды","Команда кіруі"),
   logout: loc("Log out","Выйти","Шығу"),
   theme: loc("Switch theme","Сменить тему","Тақырыпты ауыстыру"),
-  menu: loc("Menu","Меню","Мәзір")
+  menu: loc("Menu","Меню","Мәзір"),
+  evOpen: loc("Schedule & countdown","Расписание и таймер","Кесте және таймер"),
+  shopOpen: loc("Open the shop","Открыть магазин","Дүкенді ашу"),
+  free: loc("Free","Бесплатно","Тегін"),
+  shopNote: loc("Digital files arrive by email. Merch: pick-up in Aktau.","Цифровые файлы приходят на почту. Мерч — самовывоз в Актау.","Цифрлық файлдар поштаға келеді. Мерч — Ақтауда алып кету."),
+  inDev: loc("In development","В разработке","Әзірленуде"),
+  youHere: loc("You are here","Вы здесь","Сіз осындасыз"),
+  firstSite: loc("Our site about all FIRST categories","Наш сайт обо всех категориях FIRST","Барлық FIRST санаттары туралы сайтымыз"),
+  soonSite: loc("Coming soon","Скоро","Жақында")
 };
 function ruPlural(n,a,b,c){ const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; }
 const MONTHS = { en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], ru:["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"], kk:["қаңтар","ақпан","наурыз","сәуір","мамыр","маусым","шілде","тамыз","қыркүйек","қазан","қараша","желтоқсан"] };
@@ -245,7 +253,7 @@ function contactsHtml(big){
   if(b.email) out.push(`<button type="button" class="mailpill" data-copymail="${esc(b.email)}">${ICONS.mail}<span class="cl">Email</span><span class="ch">${esc(b.email)}</span><span class="tip">${esc(t(UI.copy))}</span></button>`);
   return `<div class="contacts${big ? " big" : ""}">${out.join("")}</div>`;
 }
-const navItems = () => ["about","team","project","tazasu","studio","robot","season","gallery","faq","contact"];
+const navItems = () => ["about","team","project","tazasu","studio","robot","season","shop","gallery","first","faq","contact"];
 // заголовок раздела: номер листа, метка и заголовок слева, пояснение справа
 let secN = 0;
 const secHead = (id, title, lead) => `<header class="sh"><div class="sh-l"><span class="sh-n mono">${String(++secN).padStart(2,"0")}</span><span class="sh-k mono">${esc(t(UI.nav[id]) || id)}</span><h2>${esc(title)}</h2></div>${lead ? `<p class="sh-r">${lead}</p>` : ""}</header>`;
@@ -376,12 +384,38 @@ function robotHtml(){
     </div>
   </div></section>`;
 }
+// id этапа: из данных, иначе по номеру в списке (как на странице этапа)
+const evId = e => e.id || "e" + D.season.events.indexOf(e);
 function seasonHtml(){
   const info = eventsInfo();
   const st = s => `<span class="st st-${s === "done" ? "done" : s === "soon" || s === "now" ? "next" : "later"}">${esc(t(UI[s]))}</span>`;
   return `<section class="band" id="season"><div class="wrap">
     ${secHead("season", t(D.season.title), esc(t(D.season.note)))}
-    <ol class="timeline">${info.list.map(({e,st:s}) => `<li class="tl-${s}"><div class="tl-date mono">${esc(fmtDate(e))}${e.approx ? `<small>${esc(t(UI.approx))}</small>` : ""}</div><span class="tl-dot" aria-hidden="true"></span><div class="tl-card"><h3>${esc(t(e.name))}</h3><p class="muted">${esc(t(e.place))}</p>${s === "done" && t(e.result) ? `<span class="st st-done">${esc(t(e.result))}</span>` : st(s)}</div></li>`).join("")}</ol>
+    <ol class="timeline">${info.list.map(({e,st:s}) => `<li class="tl-${s}"><div class="tl-date mono">${esc(fmtDate(e))}${e.approx ? `<small>${esc(t(UI.approx))}</small>` : ""}</div><span class="tl-dot" aria-hidden="true"></span><a class="tl-card" href="event.html?id=${encodeURIComponent(evId(e))}"><h3>${esc(t(e.name))}</h3><p class="muted">${esc(t(e.place))}</p>${s === "done" && t(e.result) ? `<span class="st st-done">${esc(t(e.result))}</span>` : st(s)}<span class="tl-more mono">${e.schedule && e.schedule.url ? "PDF · " : ""}${esc(t(UI.evOpen))} →</span></a></li>`).join("")}</ol>
+  </div></section>`;
+}
+const SHOP_ICON = {
+  model: '<path d="M24 6 40 15v18L24 42 8 33V15z"/><path d="M8 15l16 9 16-9M24 24v18"/>',
+  guide: '<rect x="11" y="6" width="26" height="36" rx="3"/><path d="M17 15h14M17 22h14M17 29h9"/>',
+  stickers: '<path d="M8 8h22l10 10v22H8z"/><path d="M30 8v10h10"/><circle cx="19" cy="24" r="3"/><path d="M15 32q4 4 9 0"/>',
+  merch: '<path d="M16 8 8 13l4 7 4-2v22h16V18l4 2 4-7-8-5q-2 4-8 4t-8-4z"/>'
+};
+function shopHtml(){
+  const sh = D.shop; if(!sh) return "";
+  const list = (sh.products || []).filter(p => !p.hidden).slice(0, 4);
+  const money = n => n ? `${Number(n).toLocaleString("ru-RU")} ${sh.currency || "₸"}` : t(UI.free);
+  return `<section class="band alt" id="shop"><div class="wrap">
+    ${secHead("shop", t(sh.title), esc(t(sh.lead)))}
+    <div class="shop-prev">${list.map(p => `<a class="sp-card" href="shop.html#p-${esc(p.id)}"><span class="sp-img c-${esc(p.cat)}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<svg viewBox="0 0 48 48" aria-hidden="true">${SHOP_ICON[p.cat] || SHOP_ICON.model}</svg>`}</span><b>${esc(t(p.name))}</b><span class="sp-price${p.price ? "" : " free"}">${esc(money(p.price))}</span></a>`).join("")}</div>
+    <div class="shop-cta"><a class="btn btn-sun btn-xl" href="shop.html">${esc(t(UI.shopOpen))} <span aria-hidden="true">→</span></a><span class="small muted">${esc(t(UI.shopNote))}</span></div>
+  </div></section>`;
+}
+function firstHtml(){
+  const f = D.first; if(!f) return "";
+  return `<section class="band deep" id="first"><div class="wrap">
+    ${secHead("first", t(f.title), esc(t(f.lead)))}
+    <div class="first-grid">${(f.items || []).map(it => `<article class="first-card${it.current ? " cur" : ""}"><span class="mono fc-code">${esc(it.code)}</span><h3>${esc(t(it.name))}</h3><p>${esc(t(it.text))}</p><span class="fc-st${it.current ? " here" : ""}">${esc(t(it.current ? UI.youHere : UI.inDev))}</span></article>`).join("")}</div>
+    <div class="first-cta">${f.url ? `<a class="btn btn-sun" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(t(UI.firstSite))} ↗</a>` : `<span class="btn btn-line is-off" aria-disabled="true">${esc(t(UI.firstSite))} · ${esc(t(UI.soonSite))}</span>`}</div>
   </div></section>`;
 }
 function galleryHtml(){
@@ -467,7 +501,7 @@ function paint(){
   <main id="main"><span id="top"></span>
   ${heroHtml()}
   ${tickerHtml()}
-  ${aboutHtml()}${teamHtml()}${projectHtml()}${gameHtml()}${studioHtml()}${robotHtml()}${seasonHtml()}${galleryHtml()}${faqHtml()}${reviewsHtml()}${contactHtml()}
+  ${aboutHtml()}${teamHtml()}${projectHtml()}${gameHtml()}${studioHtml()}${robotHtml()}${seasonHtml()}${shopHtml()}${galleryHtml()}${firstHtml()}${faqHtml()}${reviewsHtml()}${contactHtml()}
   </main>
   <footer class="foot"><div class="wrap">
     <div class="foot-word" aria-hidden="true">${esc(D.brand.name)}</div>
@@ -624,7 +658,7 @@ function keepForms(fn){
 
 /* ================= events ================= */
 document.addEventListener("click", async e => {
-  const a = e.target.closest("[data-act],[data-lang],[data-filter],[data-faq],[data-star],[data-zoom],[data-copymail],[data-tab],[data-elang],[data-add],[data-del],[data-mv],[data-review],[data-delmsg],[data-clearimg]");
+  const a = e.target.closest("[data-act],[data-lang],[data-filter],[data-faq],[data-star],[data-zoom],[data-copymail],[data-tab],[data-elang],[data-add],[data-del],[data-mv],[data-review],[data-delmsg],[data-clearimg],[data-clearfile],[data-fulfil],[data-delorder]");
   if(!a) return;
   const d = a.dataset;
   if(d.lang){ if(d.lang === S.lang) return; S.lang = d.lang; LS.set("et_lang", d.lang); withTransition(render); return; }
@@ -639,6 +673,9 @@ document.addEventListener("click", async e => {
   if(d.del){ const [p,i] = d.del.split("|"); getPath(D,p).splice(+i,1); changed(true); return; }
   if(d.mv){ const [p,i,dir] = d.mv.split("|"); const arr = getPath(D,p), j = +i + +dir; if(j < 0 || j >= arr.length) return; [arr[+i], arr[j]] = [arr[j], arr[+i]]; changed(true); return; }
   if(d.clearimg){ setPath(D, d.clearimg, ""); changed(true); return; }
+  if(d.clearfile){ setPath(D, d.clearfile, null); changed(true); return; }
+  if(d.fulfil){ if(!confirmLite("Отправить покупателю письмо с файлами?")) return; S.inboxMsg = "Отправляем…"; renderEditor(); try{ const j = await api("fulfil", { token:S.token, id:d.fulfil }); if(!j.ok) throw new Error(j.error === "no_file" ? "не загружен файл товара: " + j.detail : j.error); }catch(err){ alert("Не отправлено: " + err.message); } await loadInbox(); return; }
+  if(d.delorder){ if(!confirmLite("Удалить заказ из списка?")) return; await inboxOp("deleteOrder", { id:d.delorder }); return; }
   if(d.review){ const [id, op] = d.review.split("|"); await moderate(id, op); return; }
   if(d.delmsg){ await inboxOp("deleteMessage", { id:d.delmsg }); return; }
   switch(d.act){
@@ -734,6 +771,23 @@ async function uploadImage(file, path){
     setPath(D, path, url); changed(true);
   }catch(err){ const m = $("#up-msg"); if(m) m.textContent = "Не удалось загрузить фото: " + (err.message || ""); }
 }
+async function uploadFile(file, path, kind){
+  const msg = $("#up-msg") || $("#drawer .dfoot");
+  if(file.size > 20 * 1024 * 1024){ alert("Файл больше 20 МБ — Google не примет его через сайт. Сожмите или разделите файл."); return; }
+  if(kind === "pdf" && file.type !== "application/pdf"){ alert("Нужен PDF-файл."); return; }
+  S.saveMsg = { ok:true, text:"Загружаем «" + file.name + "»…" }; updateFoot();
+  try{
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+    let val;
+    if(DEMO) val = kind === "pdf" ? { url:"data:application/pdf;base64," + data, name:file.name } : { id:"demo", name:file.name, size:file.size };
+    else{
+      const j = await api("upload", { token:S.token, name:file.name, mime: file.type || "application/octet-stream", data, private: kind === "private" });
+      if(!j.ok) throw new Error(j.error);
+      val = kind === "pdf" ? { url:j.url, view:j.view, id:j.id, name:file.name } : { id:j.id, name:file.name, size:j.size };
+    }
+    setPath(D, path, val); S.saveMsg = { ok:true, text:"Файл загружен. Нажмите «Опубликовать», чтобы сохранить." }; changed(true);
+  }catch(err){ S.saveMsg = { ok:false, text:"Не удалось загрузить файл: " + (err.message === "auth" ? "сессия истекла, войдите снова" : err.message || "ошибка сети") }; updateFoot(); }
+}
 function shrink(file, max, q){
   return new Promise((res, rej) => {
     const img = new Image(); const u = URL.createObjectURL(file);
@@ -752,7 +806,9 @@ const TEMPLATES = {
   "project.rubric": () => ({ title:L3(), text:L3() }),
   "robot.specs": () => ({ k:L3(), v:L3() }),
   "project.facts": () => ({ value:L3(), label:L3() }),
-  "season.events": () => ({ date:todayISO(), end:"", name:L3(), place:L3(), result:L3() }),
+  "season.events": () => ({ id:"e" + Date.now().toString(36), date:todayISO(), end:"", time:"09:00", name:L3(), place:L3(), result:L3(), schedule:null }),
+  "shop.products": () => ({ id:"p" + Date.now().toString(36), cat:"model", digital:true, price:0, img:"", name:L3(), desc:L3(), file:null, hidden:false }),
+  "first.items": () => ({ code:"", name:L3(), text:L3() }),
   "gallery": () => ({ src:"", caption:L3() }),
   "faq.items": () => ({ q:L3(), a:L3() }),
   "studio.features": () => ({ t:L3(), d:L3() })
@@ -771,6 +827,13 @@ const ctl = (path, i, len) => `<span style="display:flex;gap:6px"><button class=
 function imgField(label, path){
   const v = getPath(D, path);
   return `<div class="f">${esc(label)}<div class="srow">${v ? `<img class="thumb" src="${esc(v)}" alt="">` : `<div class="thumb"></div>`}<span class="btn btn-ghost btn-sm filebtn">${v ? "Заменить" : "Загрузить"}<input type="file" accept="image/*" data-upload="${esc(path)}"></span>${v ? `<button class="icon-btn del" data-clearimg="${esc(path)}" aria-label="Убрать">✕</button>` : ""}</div></div>${inp("…или ссылка на картинку", path, { type:"url" })}`;
+}
+// загрузка файла: kind "pdf" — открытый PDF (расписание), "private" — закрытый файл (видит только команда)
+function fileField(label, path, kind, accept){
+  const v = getPath(D, path);
+  const has = v && (v.id || v.url);
+  const size = v && v.size ? ` · ${(v.size / 1048576).toFixed(1)} МБ` : "";
+  return `<div class="f">${esc(label)}<div class="srow"><span class="fname">${has ? `📄 ${esc(v.name || "файл")}${size}` : "не загружен"}</span><span class="btn btn-ghost btn-sm filebtn">${has ? "Заменить" : "Загрузить"}<input type="file" ${accept ? `accept="${esc(accept)}"` : ""} data-upfile="${esc(path)}" data-kind="${kind}"></span>${has ? `<button class="icon-btn del" data-clearfile="${esc(path)}" aria-label="Убрать">✕</button>` : ""}</div></div>`;
 }
 function listCard(path, title, i, len, inner){ return `<div class="ecard"><div class="hd"><b>${esc(title)}</b>${ctl(path, i, len)}</div>${inner}</div>`; }
 const addBtn = (path, text) => `<button class="btn btn-ghost btn-sm" style="align-self:flex-start" data-add="${path}">+ ${esc(text)}</button>`;
@@ -804,6 +867,7 @@ function editorBody(){
       <div class="ecard"><div class="hd"><b>Инновационный проект</b></div>${inp("Название проекта","project.name")}${inp("Описание","project.lead",{area:true})}</div>
       ${D.project.parts.map((p,i) => listCard("project.parts", lt(p.title), i, D.project.parts.length, `<label class="f">Иконка<select data-path="project.parts.${i}.icon">${Object.keys(PART_ICONS).map(k => `<option ${k === p.icon ? "selected" : ""}>${k}</option>`).join("")}</select></label>${inp("Заголовок","project.parts."+i+".title")}${inp("Текст","project.parts."+i+".text",{area:true})}`)).join("")}
       ${addBtn("project.parts","Карточка проекта")}
+      <div class="ecard"><div class="hd"><b>Оригинал документации TazaSu</b></div>${fileField("PDF без водяного знака (видит только команда)","project.docOriginal","private","application/pdf")}<p class="small">На странице робота у вошедшей команды появится кнопка «Скачать оригинал». Все остальные видят только копию с водяным знаком.</p></div>
       <div class="ecard"><div class="hd"><b>Цифры проекта</b></div>
         ${(D.project.facts || []).map((f,i) => listCard("project.facts", lt(f.value), i, D.project.facts.length, `<div class="two">${inp("Число","project.facts."+i+".value")}${inp("Подпись","project.facts."+i+".label")}</div>`)).join("")}${addBtn("project.facts","Цифра")}</div>
       <div class="ecard"><div class="hd"><b>Раздел Route Studio</b></div>${inp("Заголовок","studio.title")}${inp("Описание","studio.lead",{area:true})}${inp("Адрес приложения","studio.url")}
@@ -818,8 +882,29 @@ function editorBody(){
       ${D.season.events.map((ev,i) => listCard("season.events", lt(ev.name), i, D.season.events.length, `
         <div class="two"><label class="f">Начало<input type="date" data-path="season.events.${i}.date" value="${esc(ev.date)}"></label><label class="f">Конец (если несколько дней)<input type="date" data-path="season.events.${i}.end" value="${esc(ev.end || "")}"></label></div>
         <label class="srow" style="font-size:14px;font-weight:600"><input type="checkbox" style="width:auto" data-path="season.events.${i}.approx" ${ev.approx ? "checked" : ""}> Точная дата неизвестна (показывать только месяц)</label>
-        <div class="two">${inp("Этап","season.events."+i+".name")}${inp("Город","season.events."+i+".place")}</div>${inp("Результат / награда","season.events."+i+".result",{ph:"например: 1 место Robot Game"})}`)).join("")}
+        <div class="two"><label class="f">Время начала (Актау)<input type="time" data-path="season.events.${i}.time" value="${esc(ev.time || "09:00")}"></label>${inp("Короткий адрес страницы (латиницей)","season.events."+i+".id")}</div>
+        <div class="two">${inp("Этап","season.events."+i+".name")}${inp("Город","season.events."+i+".place")}</div>${inp("Результат / награда","season.events."+i+".result",{ph:"например: 1 место Robot Game"})}
+        ${fileField("Расписание выступлений (PDF)","season.events."+i+".schedule","pdf","application/pdf")}<p class="small">Страница этапа: <a href="event.html?id=${encodeURIComponent(evId(ev))}" target="_blank">event.html?id=${esc(evId(ev))}</a>. PDF можно загрузить и прямо там.</p>`)).join("")}
       ${addBtn("season.events","Добавить этап")}`;
+    case "shop": {
+      const sh = D.shop, P = sh.products || [];
+      const cats = [["model","3D-модель"],["guide","Инструкция"],["stickers","Стикеры"],["merch","Мерч"]];
+      return `<div class="ecard"><div class="hd"><b>Магазин</b></div>${inp("Заголовок","shop.title")}${inp("Описание","shop.lead",{area:true})}
+        <div class="two">${inp("Валюта","shop.currency")}${inp("Ссылка на оплату картой (платёжный сервис)","shop.payUrl",{type:"url",ph:"https://…"})}</div>
+        ${inp("Как оплатить (придёт покупателю в письме)","shop.payNote",{area:true})}
+        <p class="small">Номер заказа добавляется к ссылке оплаты как <code>client_reference_id</code>. Когда оплата пришла — «Входящие» → «Отправить файлы», и покупатель получит их на почту. Бесплатные товары отправляются сами.</p></div>
+      ${P.map((p,i) => listCard("shop.products", lt(p.name), i, P.length, `
+        <div class="two">${inp("Название","shop.products."+i+".name")}${inp("Цена (0 — бесплатно)","shop.products."+i+".price",{type:"number"})}</div>
+        ${inp("Описание","shop.products."+i+".desc",{area:true,rows:2})}
+        <div class="two"><label class="f">Категория<select data-path="shop.products.${i}.cat">${cats.map(([k,n]) => `<option value="${k}" ${k === p.cat ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+          <span><label class="srow" style="font-size:14px;font-weight:600"><input type="checkbox" style="width:auto" data-path="shop.products.${i}.digital" ${p.digital ? "checked" : ""}> Цифровой файл (отправляется на почту)</label>
+          <label class="srow" style="font-size:14px;font-weight:600"><input type="checkbox" style="width:auto" data-path="shop.products.${i}.hidden" ${p.hidden ? "checked" : ""}> Скрыть с сайта</label></span></div>
+        ${imgField("Картинка товара","shop.products."+i+".img")}
+        ${p.digital ? fileField("Файл товара (закрытый: покупателю — по почте, команде — бесплатно)","shop.products."+i+".file","private","") : ""}`)).join("")}
+      ${addBtn("shop.products","Добавить товар")}
+      <div class="ecard"><div class="hd"><b>Другие категории FIRST</b></div>${inp("Заголовок","first.title")}${inp("Описание","first.lead",{area:true})}${inp("Ссылка на будущий сайт (пусто — «скоро»)","first.url",{type:"url"})}
+        ${(D.first.items || []).map((it,i) => listCard("first.items", it.code || "Категория", i, D.first.items.length, `<div class="two">${inp("Код","first.items."+i+".code")}${inp("Название","first.items."+i+".name")}</div>${inp("Описание","first.items."+i+".text",{area:true,rows:2})}<label class="srow" style="font-size:14px;font-weight:600"><input type="checkbox" style="width:auto" data-path="first.items.${i}.current" ${it.current ? "checked" : ""}> Это наша категория («Вы здесь»)</label>`)).join("")}${addBtn("first.items","Категория")}</div>`;
+    }
     case "photos": return `<p class="small" id="up-msg">Фото сжимаются до 1600px и ${DEMO ? "сохраняются в браузере (превью)" : "загружаются в Google Drive"}. На сайте появятся после «Опубликовать».</p>
       <div class="ecard"><div class="hd"><b>Фон главного экрана</b></div>${imgField("Фото (горизонтальное)","hero.bg")}${inp("Подпись на фото","hero.credit")}</div>
       ${D.gallery.map((g,i) => listCard("gallery", lt(g.caption), i, D.gallery.length, imgField("Фото","gallery."+i+".src") + inp("Подпись","gallery."+i+".caption"))).join("")}
@@ -834,8 +919,11 @@ function editorBody(){
       if(DEMO) return `<div class="note">Сообщения и отзывы появятся здесь после подключения Google Apps Script (см. README).</div>`;
       if(S.inboxMsg) return `<div class="note">${esc(S.inboxMsg)}</div>`;
       if(!S.inbox) return `<div class="note">Загружаем…</div>`;
-      const M = S.inbox.messages || [], R = S.inbox.reviews || [];
-      return `<b>Отзывы (${R.length})</b><div style="display:flex;flex-direction:column;gap:10px">${R.length ? R.map(r => `<div class="bitem"><div class="hd"><b>${esc(r.name)} · ${"★".repeat(+r.rating || 0)}</b><span class="small">${esc(String(r.at || "").slice(0,16).replace("T"," "))}</span></div><div>${esc(r.text)}</div><div class="srow">${r.approved ? `<span class="tag done">На сайте</span><button class="btn btn-ghost btn-sm" data-review="${esc(r.id)}|hide">Скрыть</button>` : `<button class="btn btn-primary btn-sm" data-review="${esc(r.id)}|ok">Опубликовать</button>`}<button class="btn btn-danger btn-sm" data-review="${esc(r.id)}|del">Удалить</button></div></div>`).join("") : `<p class="small">Пока нет.</p>`}</div>
+      const M = S.inbox.messages || [], R = S.inbox.reviews || [], O = S.inbox.orders || [];
+      const cur = D.shop.currency || "₸";
+      const ST = { new:["Ждёт оплаты","next"], sent:["Файлы отправлены","done"] };
+      return `<b>Заказы (${O.length})</b><div style="display:flex;flex-direction:column;gap:10px">${O.length ? O.map(o => `<div class="bitem"><div class="hd"><b>${esc(o.id)} · ${esc(o.total)} ${esc(cur)}</b><span class="small">${esc(String(o.at || "").slice(0,16).replace("T"," "))}</span></div><div>${esc(o.name)} · <a href="mailto:${esc(o.email)}">${esc(o.email)}</a>${o.phone ? " · " + esc(o.phone) : ""}</div><div class="small">${(o.items || []).map(i => esc(i.name) + (i.qty > 1 ? " × " + i.qty : "")).join(", ")}</div>${o.comment ? `<div class="small" style="white-space:pre-wrap">${esc(o.comment)}</div>` : ""}<div class="srow"><span class="tag ${(ST[o.status] || ST.new)[1]}">${esc((ST[o.status] || ST.new)[0])}</span><button class="btn btn-primary btn-sm" data-fulfil="${esc(o.id)}">${o.status === "sent" ? "Отправить ещё раз" : "Оплачен — отправить файлы"}</button><button class="btn btn-danger btn-sm" data-delorder="${esc(o.id)}">Удалить</button></div></div>`).join("") : `<p class="small">Пока нет.</p>`}</div>
+        <b>Отзывы (${R.length})</b><div style="display:flex;flex-direction:column;gap:10px">${R.length ? R.map(r => `<div class="bitem"><div class="hd"><b>${esc(r.name)} · ${"★".repeat(+r.rating || 0)}</b><span class="small">${esc(String(r.at || "").slice(0,16).replace("T"," "))}</span></div><div>${esc(r.text)}</div><div class="srow">${r.approved ? `<span class="tag done">На сайте</span><button class="btn btn-ghost btn-sm" data-review="${esc(r.id)}|hide">Скрыть</button>` : `<button class="btn btn-primary btn-sm" data-review="${esc(r.id)}|ok">Опубликовать</button>`}<button class="btn btn-danger btn-sm" data-review="${esc(r.id)}|del">Удалить</button></div></div>`).join("") : `<p class="small">Пока нет.</p>`}</div>
         <b>Сообщения (${M.length})</b><div style="display:flex;flex-direction:column;gap:10px">${M.length ? M.map(m => `<div class="bitem"><div class="hd"><b>${esc(m.name)} · ${esc(t(UI.topics[m.topic] || UI.topics.other))}</b><span class="small">${esc(String(m.at || "").slice(0,16).replace("T"," "))}</span></div><a href="mailto:${esc(m.email)}">${esc(m.email)}</a><div style="white-space:pre-wrap">${esc(m.text)}</div><div><button class="btn btn-danger btn-sm" data-delmsg="${esc(m.id)}">Удалить</button></div></div>`).join("") : `<p class="small">Пока нет.</p>`}</div>`;
     }
   }
@@ -852,7 +940,7 @@ function renderEditor(resetScroll){
   let d = $("#drawer");
   if(!d){ d = document.createElement("div"); d.id = "drawer"; d.className = "drawer"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","Редактор сайта"); document.body.appendChild(d); }
   const scroll = resetScroll ? 0 : (d.querySelector(".dbody")?.scrollTop || 0);
-  const tabs = [["main","Основное"],["team","Команда"],["project","Проект и робот"],["season","Сезон"],["photos","Фото"],["faq","Вопросы"],["inbox","Входящие"]];
+  const tabs = [["main","Основное"],["team","Команда"],["project","Проект и робот"],["season","Сезон"],["shop","Магазин"],["photos","Фото"],["faq","Вопросы"],["inbox","Входящие"]];
   const usesLang = S.tab !== "inbox";
   d.innerHTML = `<div class="dhead"><h3>Редактор сайта</h3><span style="display:flex;gap:8px;align-items:center">${usesLang ? `<span class="small">Язык текстов:</span><div class="lang">${["en","ru","kk"].map(l => `<button data-elang="${l}" aria-pressed="${S.elang === l}">${LN[l]}</button>`).join("")}</div>` : ""}<button class="icon-btn" data-act="close-editor" aria-label="Закрыть">✕</button></span></div>
     <div class="tabs" role="tablist">${tabs.map(([k,n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join("")}</div>
@@ -878,6 +966,7 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const x = e.target;
   if(x.dataset && x.dataset.upload && x.files && x.files[0]) uploadImage(x.files[0], x.dataset.upload);
+  if(x.dataset && x.dataset.upfile && x.files && x.files[0]) uploadFile(x.files[0], x.dataset.upfile, x.dataset.kind);
   else if(x.closest && x.closest("#drawer") && x.tagName === "SELECT" && x.dataset.path){ setPath(D, x.dataset.path, x.value); changed(true); }
 });
 addEventListener("beforeunload", e => { if(S.dirty && !DEMO){ e.preventDefault(); e.returnValue = ""; } });

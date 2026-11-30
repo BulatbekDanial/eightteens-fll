@@ -14,6 +14,8 @@
 
 const SHEET_REVIEWS = 'Reviews';
 const SHEET_MESSAGES = 'Messages';
+const SHEET_ORDERS = 'Orders';
+const ORDER_HEAD = ['id', 'at', 'name', 'email', 'phone', 'items', 'total', 'status', 'lang', 'comment'];
 const TOKEN_HOURS = 12;
 
 /* ---------- запуск один раз вручную ---------- */
@@ -27,11 +29,14 @@ function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   ensureSheet_(ss, SHEET_REVIEWS, ['id', 'at', 'name', 'role', 'rating', 'text', 'approved']);
   ensureSheet_(ss, SHEET_MESSAGES, ['id', 'at', 'name', 'email', 'topic', 'text', 'lang']);
+  ensureSheet_(ss, SHEET_ORDERS, ORDER_HEAD);
+  privateFolder_();
   if (!props.getProperty('ADMIN_PASSWORD')) Logger.log('Добавьте свойство ADMIN_PASSWORD в настройках проекта!');
   Logger.log('Готово. Папка: https://drive.google.com/drive/folders/' + props.getProperty('FOLDER_ID'));
 }
 
 function ensureSheet_(ss, name, header) {
+  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0) { sh.appendRow(header); sh.setFrozenRows(1); }
@@ -53,13 +58,17 @@ function doPost(e) {
       case 'review': return json_(addReview_(req));
       case 'message': return json_(addMessage_(req));
       case 'lego': return json_(legoFromPhotos_(req));
+      case 'order': return json_(order_(req));
       case 'login': return json_(login_(req.password));
     }
     if (!checkToken_(req.token)) return json_({ ok: false, error: 'auth' });
     switch (req.action) {
       case 'save': return json_(saveContent_(req.content));
       case 'upload': return json_(upload_(req));
-      case 'inbox': return json_({ ok: true, reviews: listReviews_(false), messages: listMessages_() });
+      case 'inbox': return json_({ ok: true, reviews: listReviews_(false), messages: listMessages_(), orders: listOrders_() });
+      case 'file': return json_(privateFile_(req));
+      case 'fulfil': return json_(fulfil_(req.id));
+      case 'deleteOrder': return json_(deleteRow_(SHEET_ORDERS, req.id));
       case 'setReview': return json_(setReview_(req.id, !!req.approved));
       case 'deleteReview': return json_(deleteRow_(SHEET_REVIEWS, req.id));
       case 'deleteMessage': return json_(deleteRow_(SHEET_MESSAGES, req.id));
@@ -137,13 +146,150 @@ function saveContent_(content) {
 }
 
 function upload_(req) {
-  if (!req.data || String(req.data).length > 8000000) return { ok: false, error: 'too_big' };
+  if (!req.data || String(req.data).length > 30000000) return { ok: false, error: 'too_big' };
+  const name = String(req.name || 'file').replace(/[^\w.\-]+/g, '_').slice(0, 80);
+  // закрытый файл (оригинал документации, файлы магазина): лежит в папке private, никому не открыт
+  if (req.private) {
+    const mime = String(req.mime || 'application/octet-stream').slice(0, 100);
+    const f = privateFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(req.data), mime, name));
+    return { ok: true, id: f.getId(), name: name, size: f.getSize() };
+  }
+  // открытый PDF (например, расписание этапа): показывается на сайте через просмотрщик Google Drive
+  if (req.mime === 'application/pdf') {
+    const f = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(req.data), 'application/pdf', Date.now() + '_' + name));
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const id = f.getId();
+    return { ok: true, id: id, name: name, url: 'https://drive.google.com/file/d/' + id + '/preview', view: 'https://drive.google.com/file/d/' + id + '/view' };
+  }
+  if (String(req.data).length > 8000000) return { ok: false, error: 'too_big' };
   const mime = /^image\/(jpeg|png|webp|gif)$/.test(req.mime) ? req.mime : 'image/jpeg';
-  const name = String(req.name || 'photo').replace(/[^\w.\-]+/g, '_').slice(0, 60);
   const blob = Utilities.newBlob(Utilities.base64Decode(req.data), mime, Date.now() + '_' + name);
   const file = folder_().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { ok: true, url: 'https://lh3.googleusercontent.com/d/' + file.getId() };
+}
+
+/* ---------- закрытые файлы ---------- */
+function privateFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('PRIVATE_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (err) {} }
+  const f = folder_().createFolder('private (не открывать доступ)');
+  props.setProperty('PRIVATE_FOLDER_ID', f.getId());
+  return f;
+}
+
+// файл отдаётся только если он лежит в папке private — по чужому id ничего не прочитать
+function privateBlob_(id) {
+  if (!id) return null;
+  const f = DriveApp.getFileById(String(id));
+  const pid = privateFolder_().getId();
+  const parents = f.getParents();
+  while (parents.hasNext()) if (parents.next().getId() === pid) return f;
+  return null;
+}
+
+function productsOf_(content) {
+  return (content && content.shop && Array.isArray(content.shop.products)) ? content.shop.products : [];
+}
+
+// скачивание для команды: оригинал документации или файл товара
+function privateFile_(req) {
+  const content = readContent_() || {};
+  let fid = '';
+  if (req.key === 'doc') fid = content.project && content.project.docOriginal && content.project.docOriginal.id;
+  else if (req.key === 'product') {
+    const p = productsOf_(content).filter(function (x) { return x.id === req.id; })[0];
+    fid = p && p.file && p.file.id;
+  }
+  const f = fid ? privateBlob_(fid) : null;
+  if (!f) return { ok: false, error: 'not_found' };
+  const b = f.getBlob();
+  return { ok: true, name: f.getName(), mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+}
+
+/* ---------- магазин ---------- */
+function order_(req) {
+  const name = clean_(req.name, 80), email = clean_(req.email, 120), phone = clean_(req.phone, 40), comment = clean_(req.comment, 600);
+  if (name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'invalid' };
+  const content = readContent_() || {};
+  const shop = content.shop || {};
+  const all = productsOf_(content);
+  // цены берём из сохранённого каталога, а не из браузера покупателя
+  const items = [];
+  (Array.isArray(req.items) ? req.items : []).slice(0, 30).forEach(function (it) {
+    const p = all.filter(function (x) { return x.id === it.id && !x.hidden; })[0];
+    const qty = Math.max(1, Math.min(20, Math.round(Number(it.qty) || 1)));
+    if (p) items.push({ id: p.id, name: tx_(p.name, req.lang), price: Number(p.price) || 0, qty: p.digital ? 1 : qty, digital: !!p.digital });
+  });
+  if (!items.length) return { ok: false, error: 'empty' };
+  if (!throttle_('order', 15)) return { ok: false, error: 'busy' };
+  const total = items.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
+  const id = 'ET-' + Utilities.formatDate(new Date(), 'Asia/Aqtau', 'MMdd') + '-' + Utilities.getUuid().slice(0, 4).toUpperCase();
+  const sh = ensureSheet_(SpreadsheetApp.getActiveSpreadsheet(), SHEET_ORDERS, ORDER_HEAD);
+  sh.appendRow([id, new Date().toISOString(), cell_(name), cell_(email), cell_(phone), JSON.stringify(items), total, 'new', clean_(req.lang, 4), cell_(comment)]);
+  const cur = shop.currency || '₸';
+  const lines = items.map(function (i) { return '• ' + i.name + (i.qty > 1 ? ' × ' + i.qty : '') + ' — ' + (i.price ? i.price * i.qty + ' ' + cur : 'бесплатно'); }).join('\n');
+  const pay = shop.payUrl ? payLink_(shop.payUrl, id) : '';
+  const howTo = tx_(shop.payNote, req.lang);
+  try {
+    MailApp.sendEmail({
+      to: email, name: (content.brand && content.brand.name) || 'EightTeens',
+      subject: 'Заказ ' + id + ' · EightTeens',
+      body: 'Здравствуйте, ' + name + '!\n\nМы получили ваш заказ ' + id + ':\n' + lines + '\n\nИтого: ' + total + ' ' + cur + '\n\n' +
+        (total > 0 ? (pay ? 'Оплатить картой: ' + pay + '\n\n' : '') + (howTo ? howTo + '\n\n' : '') + 'Файлы придут на этот адрес после подтверждения оплаты.' : 'Файлы придут отдельным письмом.') +
+        '\n\nКоманда EightTeens'
+    });
+  } catch (err) {}
+  // бесплатные товары отправляем сразу
+  if (total === 0) { SpreadsheetApp.flush(); try { fulfil_(id); } catch (err) {} }
+  notify_('Новый заказ ' + id + ' · ' + total + ' ' + cur, name + ' <' + email + '>' + (phone ? ', ' + phone : '') + '\n\n' + lines + (comment ? '\n\nКомментарий: ' + comment : '') + '\n\nОтправить файлы: редактор сайта → «Входящие».', email);
+  return { ok: true, id: id, total: total, payUrl: total > 0 ? pay : '' };
+}
+
+function payLink_(url, id) {
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(id);
+}
+
+function tx_(v, lang) {
+  if (v && typeof v === 'object') return v[lang] || v.ru || v.en || v.kk || '';
+  return String(v || '');
+}
+
+function listOrders_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_ORDERS);
+  if (!sh) return [];
+  return rows_(SHEET_ORDERS).map(function (o) {
+    try { o.items = JSON.parse(o.items); } catch (err) { o.items = []; }
+    o.name = String(o.name).replace(/^'/, ''); o.email = String(o.email).replace(/^'/, '');
+    return strip_(o);
+  }).reverse();
+}
+
+// после подтверждения оплаты: письмо покупателю с файлами товаров
+function fulfil_(id) {
+  const o = rows_(SHEET_ORDERS).filter(function (x) { return String(x.id) === String(id); })[0];
+  if (!o) return { ok: false, error: 'not_found' };
+  let items = []; try { items = JSON.parse(o.items); } catch (err) {}
+  const content = readContent_() || {};
+  const all = productsOf_(content);
+  const blobs = [], missing = [];
+  items.forEach(function (i) {
+    const p = all.filter(function (x) { return x.id === i.id; })[0];
+    if (!p || !p.digital) return;
+    const f = p.file && p.file.id ? privateBlob_(p.file.id) : null;
+    if (f) blobs.push(f.getBlob()); else missing.push(i.name);
+  });
+  if (missing.length) return { ok: false, error: 'no_file', detail: missing.join(', ') };
+  const email = String(o.email).replace(/^'/, '');
+  MailApp.sendEmail({
+    to: email, name: (content.brand && content.brand.name) || 'EightTeens',
+    subject: 'Ваш заказ ' + o.id + ' · EightTeens',
+    body: 'Спасибо за покупку!\n\n' + (blobs.length ? 'Файлы во вложении.' : 'Заказ подтверждён, мы свяжемся с вами по поводу получения.') + '\n\nКоманда EightTeens',
+    attachments: blobs
+  });
+  SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_ORDERS).getRange(o._row, 8).setValue('sent');
+  return { ok: true, files: blobs.length };
 }
 
 /* ---------- reviews & messages ---------- */
