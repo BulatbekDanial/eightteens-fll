@@ -489,7 +489,8 @@ const renderSoon = () => { clearTimeout(rerenderT); rerenderT = setTimeout(rende
 
 /* ================= effects ================= */
 let scrollRaf = 0;
-function onScroll(){ if(scrollRaf) return; scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; const y = scrollY || 0; const max = Math.max(1, document.documentElement.scrollHeight - innerHeight); const r = document.documentElement.style; r.setProperty("--sy", String(Math.round(y))); r.setProperty("--sp", Math.min(1, Math.max(0, y / max)).toFixed(4)); }); }
+// прогресс прокрутки пишем только в два маленьких элемента: переменная на <html> пересчитывала бы стили всей страницы каждый кадр
+function onScroll(){ if(scrollRaf) return; scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; const max = Math.max(1, document.documentElement.scrollHeight - innerHeight); const sp = Math.min(1, Math.max(0, (scrollY || 0) / max)).toFixed(4); document.querySelector(".progress")?.style.setProperty("--sp", sp); document.querySelector(".totop")?.style.setProperty("--sp", sp); }); }
 addEventListener("scroll", onScroll, { passive:true }); addEventListener("resize", onScroll);
 
 const RV_SEEN = new Set(); let RVIO = null;

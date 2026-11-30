@@ -471,7 +471,7 @@ nav.links a{position:relative;z-index:1;transform:translate(calc(var(--mgx,0px) 
 nav.links a:hover{background:none}
 nav.links a.on{color:#fff}
 .nav-pill{position:absolute;left:0;top:0;height:100%;width:0;border-radius:9px;background:rgb(255 255 255 / .12);box-shadow:inset 0 -2px 0 var(--sun);opacity:0;transition:transform .55s cubic-bezier(.65,0,.25,1),width .55s cubic-bezier(.65,0,.25,1),opacity .3s;pointer-events:none}
-.progress{background:linear-gradient(90deg,var(--teal),var(--sun)) left/calc(var(--sp) * 100%) 100% no-repeat;box-shadow:0 0 12px rgb(255 201 40 / .6)}
+.progress{background:linear-gradient(90deg,var(--teal),var(--sun));transform-origin:left;transform:scaleX(var(--sp,0));box-shadow:0 0 12px rgb(255 201 40 / .6)}
 
 /* сегменты команды: скользящая плашка */
 .seg{position:relative}
@@ -483,9 +483,7 @@ nav.links a.on{color:#fff}
 /* первый экран: сеть частиц, свет за курсором, параллакс, слова заголовка */
 .hero-net{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px circle at var(--hx,72%) var(--hy,32%),rgb(31 79 209 / .45),transparent 65%);transition:background .1s}
-.hero-grid{translate:0 calc(var(--syp,0px) * .22)}
-.hero-art{translate:0 calc(var(--syp,0px) * -.1)}
-.hero-text{translate:0 calc(var(--syp,0px) * .08)}
+.hero-grid,.hero-art,.hero-text{will-change:translate}
 .hero h1 .w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .1em;margin:0 -.02em -.1em}
 .hero h1 .w > span{display:inline-block;animation:wordup 1s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.1s + var(--wi) * 70ms)}
 @keyframes wordup{from{translate:0 110%;rotate:6deg}}
@@ -536,6 +534,8 @@ html.rv-on .gallery figure.rv.in img{scale:1}
 /* тёмные разделы: медленное «северное сияние» */
 .band.deep{overflow:clip;isolation:isolate}
 .band.deep::before{content:"";position:absolute;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 50% at 20% 30%,rgb(31 79 209 / .35),transparent 70%),radial-gradient(35% 45% at 80% 70%,rgb(15 157 143 / .25),transparent 70%),radial-gradient(30% 40% at 60% 10%,rgb(255 201 40 / .08),transparent 70%);animation:aurora 22s ease-in-out infinite alternate}
+/* сияние и бегущая строка работают, только пока видны на экране (класс .on ставит fx.js) */
+.band.deep:not(.on)::before,.ticker-wrap:not(.on) .ticker-in{animation-play-state:paused}
 @keyframes aurora{50%{transform:translate(4%,-3%) rotate(4deg) scale(1.05)}100%{transform:translate(-4%,3%) rotate(-3deg) scale(1.1)}}
 
 /* подвал: контурное слово заполняется по наведению */

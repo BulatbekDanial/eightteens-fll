@@ -50,10 +50,12 @@ function smLoop(){
   }
   window.scrollTo({ top: SM.y, behavior: "instant" });
   SM.vel = lerp(SM.vel, SM.y - prev, .3);
-  root.style.setProperty("--vel", SM.vel.toFixed(2));
+  setVel(SM.vel);
   if(SM.anim || SM.y !== SM.target){ SM.raf = requestAnimationFrame(smLoop); }
-  else { SM.active = false; SM.vel = 0; SM.t = 0; root.style.setProperty("--vel", "0"); }
+  else { SM.active = false; SM.vel = 0; SM.t = 0; setVel(0); }
 }
+let tickerEl = null;
+function setVel(v){ if(tickerEl) tickerEl.style.setProperty("--vel", Math.abs(v) < .05 ? "0" : v.toFixed(2)); }
 function smStart(){ SM.active = true; if(!SM.raf) SM.raf = requestAnimationFrame(smLoop); }
 if(fine && !reduced()){
   root.classList.add("sm-on");
@@ -99,19 +101,18 @@ topBtn.className = "totop"; topBtn.type = "button"; topBtn.setAttribute("aria-la
 topBtn.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" class="tt-bg"/><circle cx="24" cy="24" r="21" class="tt-ring" pathLength="100"/><path d="M24 31V17m-6 6 6-6 6 6" class="tt-ar"/></svg>`;
 topBtn.addEventListener("click", () => scrollToY(0));
 document.body.appendChild(topBtn);
-let lastSY = -1;
-(function frame(){
-  const y = scrollY;
-  if(y !== lastSY){
-    lastSY = y;
-    topBtn.classList.toggle("show", y > 700);
-    root.style.setProperty("--syp", y.toFixed(1) + "px");
-  }
-  requestAnimationFrame(frame);
-})();
+const PX = { els: [], h: 0, raf: 0, shown: null };
+function scrollFx(){
+  PX.raf = 0;
+  const y = scrollY, show = y > 700;
+  if(show !== PX.shown){ PX.shown = show; topBtn.classList.toggle("show", show); }
+  if(reduced() || y > PX.h + 200) return; // первый экран уже не виден — не трогаем
+  for(const [el, k] of PX.els) el.style.translate = `0 ${(y * k).toFixed(1)}px`;
+}
+addEventListener("scroll", () => { if(!PX.raf) PX.raf = requestAnimationFrame(scrollFx); }, { passive: true });
 
 /* ---------- курсор ---------- */
-const C = { x: innerWidth / 2, y: innerHeight / 2, rx: innerWidth / 2, ry: innerHeight / 2, on: false };
+const C = { x: innerWidth / 2, y: innerHeight / 2, rx: innerWidth / 2, ry: innerHeight / 2, on: false, raf: 0 };
 let dot, ring, ringLbl;
 if(fine && !reduced()){
   root.classList.add("cur-on");
@@ -124,6 +125,7 @@ if(fine && !reduced()){
     C.x = e.clientX; C.y = e.clientY;
     if(!C.on){ C.on = true; C.rx = C.x; C.ry = C.y; root.classList.add("cur-in"); }
     dot.style.transform = `translate(${C.x}px,${C.y}px)`;
+    if(!C.raf) C.raf = requestAnimationFrame(curLoop);
   }, { passive: true });
   document.addEventListener("mouseleave", () => { C.on = false; root.classList.remove("cur-in"); });
   addEventListener("blur", () => { C.on = false; root.classList.remove("cur-in"); });
@@ -141,11 +143,12 @@ if(fine && !reduced()){
   });
   addEventListener("mousedown", () => ring.classList.add("down"));
   addEventListener("mouseup", () => ring.classList.remove("down"));
-  (function loop(){
+  function curLoop(){
     C.rx = lerp(C.rx, C.x, .2); C.ry = lerp(C.ry, C.y, .2);
+    if(Math.abs(C.rx - C.x) < .1 && Math.abs(C.ry - C.y) < .1){ C.rx = C.x; C.ry = C.y; C.raf = 0; }
+    else C.raf = requestAnimationFrame(curLoop);
     ring.style.transform = `translate(${C.rx.toFixed(1)}px,${C.ry.toFixed(1)}px)`;
-    requestAnimationFrame(loop);
-  })();
+  }
 }
 
 /* ---------- магнитные кнопки, наклон и подсветка карточек ---------- */
@@ -303,8 +306,17 @@ document.addEventListener("et:seg", segPill);
 addEventListener("resize", segPill);
 
 /* ---------- после каждой перерисовки ---------- */
+let animIO = null;
 function onPaint(){
   NET.cv = null;
+  const hero = document.querySelector(".hero");
+  PX.h = hero ? hero.offsetHeight : 0;
+  PX.els = [[".hero-grid", .22], [".hero-art", -.1], [".hero-text", .08]].map(([s, k]) => [document.querySelector(s), k]).filter(x => x[0]);
+  tickerEl = document.querySelector(".ticker");
+  animIO?.disconnect();
+  animIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)));
+  document.querySelectorAll(".band.deep, .ticker-wrap").forEach(n => animIO.observe(n));
+  PX.shown = null; scrollFx();
   heroNet(); splitHero(); navSpy();
   requestAnimationFrame(() => { segPill(); document.querySelector("#team .seg")?.classList.add("ready"); });
   if(!SM.active){ SM.y = SM.target = scrollY; }
