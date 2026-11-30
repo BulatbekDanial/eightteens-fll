@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TazaSu · мини-игра</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#06122E;--panel:#0B1B42;--panel2:#11255A;--line:#1E3570;--fg:#E6ECF8;--muted:#93A3C4;--accent:#2DD4BF;--accent-ink:#04201C;--conv:#FB923C;--ok:#34D399;--warn:#FBBF24;--bad:#F87171;--gold:#FFC928}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 "Manrope","Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;height:100%}
+.stage{position:relative;overflow:hidden;background:#0a2a52}
+canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:rgb(6 18 46 / .72);border:1px solid rgb(255 255 255 / .14);backdrop-filter:blur(6px);border-radius:12px;padding:7px 12px;display:flex;flex-direction:column;gap:2px}
+.chip b{font:700 10px/1 "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chip span{font:700 18px/1.1 "IBM Plex Mono",monospace}
+.chip.score span{color:var(--gold)}
+.alert{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--bad);color:#fff;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;box-shadow:0 8px 24px rgb(0 0 0 / .35);white-space:nowrap;pointer-events:none}
+.alert.warn{background:var(--warn);color:#3a2700}
+.alert.ok{background:var(--ok);color:#03281b}
+@media (max-width:1000px){.alert{top:auto;bottom:12px}}
+.keys{position:absolute;left:12px;bottom:10px;font-size:12px;color:rgb(255 255 255 / .75);pointer-events:none}
+.pop{position:absolute;pointer-events:none;font:800 18px "Manrope",sans-serif;color:var(--gold);text-shadow:0 2px 8px rgb(0 0 0 / .5);animation:pop 1s ease-out forwards}
+@keyframes pop{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,-160%)}}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgb(6 18 46 / .62);backdrop-filter:blur(3px);padding:16px}
+.card{max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgb(0 0 0 / .45)}
+.card h2{margin:0;font:600 22px/1.15 "Unbounded",sans-serif}
+.card ul{margin:0;padding-left:18px;color:var(--muted);display:flex;flex-direction:column;gap:5px;font-size:14px}
+.card ul b{color:var(--fg)}
+.card .res{display:flex;gap:10px}
+.card .res div{flex:1;background:var(--panel2);border-radius:12px;padding:10px 12px}
+.card .res b{display:block;font:800 26px "IBM Plex Mono",monospace;color:var(--gold)}
+.card .res span{font-size:12px;color:var(--muted)}
+.big{border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px;padding:13px 18px;min-height:48px}
+.big:hover{filter:brightness(1.08)}
+.small{font-size:12px;color:var(--muted)}
+/* pult */
+.pult{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px;padding:14px;overflow:auto}
+.ph{display:flex;align-items:center;gap:8px}
+.ph strong{font:800 16px/1 "Manrope",sans-serif}
+.ph small{display:block;font:600 10px/1 "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.pill{margin-left:auto;border:1px solid var(--warn);color:var(--warn);background:rgb(251 191 36 / .12);border-radius:999px;padding:4px 9px;font:700 11px/1 "Manrope",sans-serif}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 9px;display:flex;flex-direction:column;gap:4px}
+.tile b{font:700 9.5px/1 "Manrope",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.tile .v{font:700 17px/1.1 "IBM Plex Mono",monospace}
+.bar{height:5px;border-radius:3px;background:rgb(255 255 255 / .08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .3s}
+.c-ok{color:var(--ok)}.c-warn{color:var(--warn)}.c-bad{color:var(--bad)}
+.drive{display:grid;grid-template-columns:1fr 84px;gap:10px;align-items:stretch}
+.joy{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--panel2) 0 34%,#0d1f4b 35% 100%);border:1px solid var(--line);touch-action:none;user-select:none}
+.joy::before,.joy::after{content:"";position:absolute;background:var(--line)}
+.joy::before{left:50%;top:10%;bottom:10%;width:1px}.joy::after{top:50%;left:10%;right:10%;height:1px}
+.joy .lbl{position:absolute;font:700 9px/1 "Manrope",sans-serif;color:var(--muted);letter-spacing:.08em}
+.knob{position:absolute;left:50%;top:50%;width:36%;aspect-ratio:1;margin:-18% 0 0 -18%;border-radius:50%;background:var(--accent);box-shadow:0 6px 18px rgb(0 0 0 / .4);z-index:2;transition:transform .12s}
+.joy.active .knob{transition:none}
+.conv{display:flex;flex-direction:column;gap:6px}
+.conv > b,.lbl2{font:700 10px/1 "Manrope",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:center}
+.seg{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:1}
+.seg button{flex:1;border:0;background:var(--panel2);padding:6px 2px;font-weight:700;font-size:12px;min-height:44px}
+.seg button+button{border-top:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--conv);color:#fff}
+.seg button.stop[aria-pressed="true"]{background:#2a3c6b;color:var(--fg)}
+.speed{display:flex;gap:6px}
+.speed button{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 0;font-weight:700;font-size:13px}
+.speed button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.row{display:flex;gap:8px}
+.btn{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px;font-weight:700;font-size:13px;min-height:44px}
+.btn[aria-pressed="true"]{background:var(--conv);color:#fff;border-color:var(--conv)}
+.kill{width:100%;border:0;border-radius:12px;background:var(--bad);color:#fff;font-weight:800;font-size:15px;letter-spacing:.04em;padding:13px;min-height:50px}
+.kill[aria-pressed="true"]{background:#16a34a}
+@media (max-width:760px){
+  html,body{height:auto;overflow:visible}
+  .game{grid-template-columns:1fr;grid-template-rows:520px auto;height:auto}
+  .card{padding:16px 18px;gap:8px}.card h2{font-size:20px}.card ul{font-size:13px}
+  .pult{border-left:0;border-top:1px solid var(--line)}
+  .drive{grid-template-columns:minmax(0,220px) 90px;justify-content:center}
+  .keys{display:none}
+}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="stage" id="stage">
+    <canvas id="c" tabindex="0" aria-label="Мини-игра: робот TazaSu собирает мусор в гавани"></canvas>
+    <div class="hud" aria-live="polite">
+      <div class="chip score"><b>Очки</b><span class="num" id="h-score">0</span></div>
+      <div class="chip"><b>Время</b><span class="num" id="h-time">2:30</span></div>
+      <div class="chip"><b>Сдано</b><span class="num" id="h-deliv">0</span></div>
+    </div>
+    <div class="alert" id="alert" hidden></div>
+    <div class="keys">WASD / стрелки — движение · Пробел — конвейер · E — маячок</div>
+    <div class="ov" id="ov">
+      <div class="card" id="card">
+        <h2>Очисти гавань Актау</h2>
+        <p class="small" id="loadmsg">Загружаю 3D-модель робота…</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="pult" aria-label="Пульт TazaSu">
+    <div class="ph">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#1B3A8F"/><path d="M5 16h16l-2 4H7z" fill="#7DD3FC"/><path d="M9 16V9l7-3v10" fill="none" stroke="#fff" stroke-width="2"/></svg>
+      <div><strong>TazaSu Пульт</strong><small>App 2.0 · игра</small></div>
+      <span class="pill">Демо</span>
+    </div>
+    <div class="tiles">
+      <div class="tile"><b>Батарея</b><span class="v num" id="t-bat">100%</span><div class="bar"><i id="b-bat"></i></div></div>
+      <div class="tile"><b>Бункер</b><span class="v num" id="t-bin">0/8</span><div class="bar"><i id="b-bin"></i></div></div>
+      <div class="tile"><b>Сонар</b><span class="v num" id="t-son">—</span><div class="bar"><i id="b-son"></i></div></div>
+    </div>
+    <div class="drive">
+      <div class="joy" id="joy" aria-label="Джойстик движения">
+        <span class="lbl" style="top:5%;left:50%;transform:translateX(-50%)">ВПЕРЁД</span>
+        <span class="lbl" style="bottom:5%;left:50%;transform:translateX(-50%)">НАЗАД</span>
+        <div class="knob" id="knob"></div>
+      </div>
+      <div class="conv"><b>Конвейер</b>
+        <div class="seg" role="group" aria-label="Конвейер">
+          <button data-conv="1">▲<br>Сбор</button>
+          <button data-conv="0" class="stop" aria-pressed="true">■<br>Стоп</button>
+          <button data-conv="-1">▼<br>Реверс</button>
+        </div>
+      </div>
+    </div>
+    <div><div class="lbl2" style="text-align:left;margin-bottom:6px">Скорость</div>
+      <div class="speed" role="group" aria-label="Скорость"><button data-spd="0.5">50%</button><button data-spd="0.75" aria-pressed="true">75%</button><button data-spd="1">100%</button></div></div>
+    <div class="row"><button class="btn" id="bea" aria-pressed="false">Маячок</button><button class="btn" id="cam">Камера: сзади</button></div>
+    <button class="kill" id="kill" aria-pressed="false">СТОП МОТОРОВ</button>
+    <p class="small">Как на настоящем роботе: сонар сам останавливает ход перед препятствием ближе 60 см, а «Стоп моторов» обесточивает их через реле.</p>
+  </aside>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="tazasu-model.js"></script>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const store = { get(k, d) { try { const v = localStorage.getItem('tazasu.game.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('tazasu.game.' + k, JSON.stringify(v)); } catch (e) {} } };
+
+const ROUND = 150, CAP = 8, ARENA = 12, VMAX = 1.15, TURN = 1.7;
+const DOCK = new THREE.Vector3(0, 0, -(ARENA - 2.8)), DOCK_R = 1.7;
+const BUOYS = [[5, -4], [-6, 3], [7, 5], [-3.5, -6.5], [-9, -2.5], [2, 9], [8, -6.5]];
+const TYPES = [
+  { k: 'bottle', v: 10, w: 4 }, { k: 'bag', v: 15, w: 2 }, { k: 'cup', v: 5, w: 2 }, { k: 'can', v: 10, w: 2 }
+];
+
+/* ---------- renderer ---------- */
+const canvas = $('c');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+catch (e) { $('loadmsg').textContent = '3D недоступно в этом браузере. Откройте страницу в Chrome, Edge или Safari.'; throw e; }
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa9c8e6, 16, 40);
+{ const cv = document.createElement('canvas'); cv.width = 2; cv.height = 256; const g = cv.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2f6fbf'); gr.addColorStop(.55, '#9cc4ea'); gr.addColorStop(1, '#d8e8f5'); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; scene.background = tx; }
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x29486e, 0.95));
+const sun = new THREE.DirectionalLight(0xffffff, 0.95); sun.position.set(-8, 14, 6); scene.add(sun);
+
+/* ---------- sea ---------- */
+const waveY = (x, z, t) => 0.035 * Math.sin(0.9 * x + 1.1 * t) + 0.028 * Math.sin(0.7 * z - 0.8 * t) + 0.016 * Math.sin(1.7 * (x + z) + 1.9 * t);
+const seaGeo = new THREE.PlaneGeometry(90, 90, 90, 90); seaGeo.rotateX(-Math.PI / 2);
+const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: new THREE.Color(0x0b5a92).convertSRGBToLinear(), roughness: 0.35, metalness: 0.05 }));
+scene.add(sea);
+const seaPos = seaGeo.attributes.position;
+function animateSea(t) {
+  for (let i = 0; i < seaPos.count; i++) { const x = seaPos.getX(i), z = seaPos.getZ(i); seaPos.setY(i, Math.hypot(x, z) < 24 ? waveY(x, z, t) : 0); }
+  seaPos.needsUpdate = true; seaGeo.computeVertexNormals();
+}
+
+/* ---------- shore: beach, Mangystau mesas, city, pier, buoys ---------- */
+const lin = c => new THREE.Color(c).convertSRGBToLinear();
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(c), roughness: 0.8 }, o));
+{
+  const beach = new THREE.Mesh(new THREE.RingGeometry(ARENA + 1.2, ARENA + 5, 96), M(0xe2cf9f)); beach.rotation.x = -Math.PI / 2; beach.position.y = 0.06; scene.add(beach);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 46; i++) {
+    const a = i / 46 * Math.PI * 2 + rnd(-.04, .04), r = rnd(ARENA + 9, ARENA + 18), h = rnd(1.2, 3.2), w = rnd(4, 9);
+    const mesa = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.55, h, 7), M(i % 3 ? 0xcfa977 : 0xb98f60, { flatShading: true }));
+    mesa.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); mesa.rotation.y = rnd(0, 3); scene.add(mesa);
+  }
+  for (let i = 0; i < 14; i++) { // white blocks of Aktau on one side
+    const a = -0.9 + i * 0.06, r = ARENA + rnd(5, 8), h = rnd(1.5, 4);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(rnd(1, 2), h, rnd(1, 2)), M(i % 2 ? 0xf3f4f6 : 0xe5e7eb)); b.position.set(Math.cos(a) * r, h / 2 + 0.05, Math.sin(a) * r); scene.add(b);
+  }
+  // pier with unloading zone
+  const wood = M(0x8b6a43), post = M(0x5b4632);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 5.2), wood); deck.position.set(0, 0.42, -(ARENA + 0.6)); scene.add(deck);
+  for (let z = -(ARENA + 3); z <= -(ARENA - 1.8); z += 1.2) [-1, 1].forEach(s => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 8), post); p.position.set(s, 0, z); scene.add(p); });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 0.05), M(0xffc928)); sign.position.set(0, 1.1, -(ARENA - 1.9)); scene.add(sign);
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 6), post); sp.position.set(0, 0.7, -(ARENA - 1.9)); scene.add(sp);
+}
+const ZONE_ON = new THREE.Color(0xffc928).convertSRGBToLinear(), ZONE_OFF = new THREE.Color(0xb59a3a).convertSRGBToLinear();
+const zone = new THREE.Mesh(new THREE.TorusGeometry(DOCK_R, 0.05, 8, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc928).convertSRGBToLinear() }));
+zone.rotation.x = -Math.PI / 2; zone.position.copy(DOCK).setY(0.08); scene.add(zone);
+const zoneFill = new THREE.Mesh(new THREE.CircleGeometry(DOCK_R, 48), new THREE.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: 0.16, depthWrite: false }));
+zoneFill.rotation.x = -Math.PI / 2; zoneFill.position.copy(DOCK).setY(0.07); scene.add(zoneFill);
+const buoys = BUOYS.map(([x, z]) => {
+  const g = new THREE.Group();
+  const red = M(0xe5352b, { roughness: .5 }), white = M(0xf8fafc, { roughness: .5 });
+  const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.3, 20), red); b1.position.y = 0.1; g.add(b1);
+  const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.25, 20), white); b2.position.y = 0.37; g.add(b2);
+  const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), red); b3.position.y = 0.55; g.add(b3);
+  g.position.set(x, 0, z); scene.add(g); return { g, x, z, r: 0.28 };
+});
+
+/* ---------- trash ---------- */
+const trashMats = { g: M(0x4ade80, { transparent: true, opacity: .8, roughness: .15 }), b: M(0xa5d8ff, { transparent: true, opacity: .8, roughness: .15 }), p: M(0xf472b6, { transparent: true, opacity: .85, roughness: .2 }), cap: M(0x1f2937), bag: M(0xf8fafc, { roughness: .9 }), cup: M(0xffffff, { side: THREE.DoubleSide }), can: M(0xdc2626, { metalness: .6, roughness: .3 }), canTop: M(0xd1d5db, { metalness: .8, roughness: .3 }) };
+function makeTrash(k) {
+  const g = new THREE.Group();
+  if (k === 'bottle') {
+    const m = [trashMats.g, trashMats.b, trashMats.p][Math.floor(Math.random() * 3)];
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.19, 14), m); c.rotation.z = Math.PI / 2; g.add(c);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 10), trashMats.cap); cap.rotation.z = Math.PI / 2; cap.position.x = 0.11; g.add(cap);
+  } else if (k === 'bag') {
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 1), trashMats.bag); b.scale.set(1.3, 0.35, 1); g.add(b);
+  } else if (k === 'cup') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.09, 16, 1, true), trashMats.cup); c.rotation.z = 1.4; g.add(c);
+  } else {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 16), trashMats.can); c.rotation.z = Math.PI / 2; g.add(c);
+    [-0.061, 0.061].forEach(x => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.005, 16), trashMats.canTop); t.rotation.z = Math.PI / 2; t.position.x = x; g.add(t); });
+  }
+  g.scale.setScalar(1.6); scene.add(g); return g;
+}
+const pickType = () => { const tot = TYPES.reduce((a, t) => a + t.w, 0); let r = Math.random() * tot; for (const t of TYPES) { if ((r -= t.w) < 0) return t; } return TYPES[0]; };
+
+/* ---------- robot ---------- */
+const bot = { x: 3, z: 4, th: 0.6, v: 0, w: 0, l: 0, r: 0, conv: 0, bin: [], bat: 100, off: false, beacon: false, spd: 0.75, son: null };
+const robot = new THREE.Group(); scene.add(robot);
+let model = null, beaconMats = [], cleats = [], binItems = [];
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.32, 16), new THREE.MeshBasicMaterial({ color: 0xffc928 }));
+arrow.rotation.x = Math.PI / 2; const arrowHolder = new THREE.Group(); arrowHolder.add(arrow); arrowHolder.visible = false; scene.add(arrowHolder);
+
+TazaSuModel.load(THREE, 'model/TazaSu_v1.2.glb').then(m => {
+  model = m; robot.add(m.root);
+  m.trash.forEach(n => { n.visible = false; });
+  binItems = m.binTrash; binItems.forEach(n => { n.visible = false; });
+  if (m.parts.bea) m.parts.bea.traverse(o => { if (o.isMesh && /колпак/.test(o.name)) { o.material = o.material.clone(); beaconMats.push(o.material); } });
+  if (m.conveyor) m.conveyor.traverse(o => { if (o.isMesh && /^Гребешок/.test(o.name)) { cleats.push(o); o.userData.x0 = o.position.x; } });
+  // hide the demo bottle on the belt
+  m.root.traverse(o => { if (/на ленте/.test(o.name)) o.visible = false; });
+  showStart();
+}).catch(err => { $('loadmsg').textContent = 'Не удалось загрузить модель: ' + (err && err.message || err); });
+
+/* ---------- input: joystick, keys, buttons ---------- */
+const joy = { x: 0, y: 0, active: false };
+const joyEl = $('joy'), knob = $('knob');
+function joyMove(e) {
+  const r = joyEl.getBoundingClientRect(), R = r.width / 2;
+  let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
+  const d = Math.hypot(dx, dy); if (d > 1) { dx /= d; dy /= d; }
+  joy.x = dx; joy.y = -dy;
+  knob.style.transform = `translate(${dx * R * 0.62}px,${dy * R * 0.62}px)`;
+}
+joyEl.addEventListener('pointerdown', e => { joy.active = true; joyEl.classList.add('active'); joyEl.setPointerCapture(e.pointerId); joyMove(e); });
+joyEl.addEventListener('pointermove', e => { if (joy.active) joyMove(e); });
+const joyEnd = () => { joy.active = false; joy.x = joy.y = 0; joyEl.classList.remove('active'); knob.style.transform = ''; };
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+
+const keys = new Set();
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (k === ' ' && !e.repeat) setConv(bot.conv === 1 ? 0 : 1);
+  else if (k === 'e' && !e.repeat) setBeacon(!bot.beacon);
+  else keys.add(k);
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
+
+function setConv(v) { bot.conv = v; document.querySelectorAll('[data-conv]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.conv === v))); }
+document.querySelectorAll('[data-conv]').forEach(b => b.addEventListener('click', () => setConv(+b.dataset.conv)));
+document.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => { bot.spd = +b.dataset.spd; document.querySelectorAll('[data-spd]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+function setBeacon(v) { bot.beacon = v; $('bea').setAttribute('aria-pressed', String(v)); }
+$('bea').addEventListener('click', () => setBeacon(!bot.beacon));
+$('kill').addEventListener('click', () => { bot.off = !bot.off; $('kill').setAttribute('aria-pressed', String(bot.off)); $('kill').textContent = bot.off ? 'ВКЛЮЧИТЬ МОТОРЫ' : 'СТОП МОТОРОВ'; });
+let camMode = 0; const CAMS = ['сзади', 'сверху', 'сбоку'];
+$('cam').addEventListener('click', () => { camMode = (camMode + 1) % 3; $('cam').textContent = 'Камера: ' + CAMS[camMode]; });
+
+/* ---------- game state ---------- */
+const game = { on: false, t: ROUND, score: 0, deliv: 0, spawnT: 0, items: [], flying: [], ejectT: 0, unloadT: 0, best: store.get('best', 0) };
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function showStart() {
+  $('ov').hidden = false;
+  $('card').innerHTML = `<h2>Очисти гавань Актау</h2>
+    <ul><li>Включи <b>конвейер «Сбор»</b> и наезжай носом на мусор.</li>
+    <li>Бункер вмещает <b>${CAP} предметов</b>. Сдавай мусор у причала в <b>жёлтом круге</b> — очки начисляются там.</li>
+    <li>Сонар сам остановит робота перед буем, как на настоящем TazaSu.</li>
+    <li>У тебя <b>2:30</b> и батарея: моторы и конвейер её тратят, солнечная панель немного заряжает.</li></ul>
+    <p class="small">Управление: джойстик на пульте или WASD / стрелки, Пробел — конвейер.${game.best ? ' Твой рекорд: <b>' + game.best + '</b>.' : ''}</p>
+    <button class="big" id="go">Старт</button>`;
+  $('go').addEventListener('click', start);
+}
+function start() {
+  game.items.forEach(i => scene.remove(i.g)); game.flying.forEach(f => scene.remove(f.g));
+  Object.assign(game, { on: true, t: ROUND, score: 0, deliv: 0, spawnT: 0, items: [], flying: [], ejectT: 0, unloadT: 0 });
+  Object.assign(bot, { x: 3, z: 4, th: 0.6, v: 0, w: 0, conv: 0, bin: [], bat: 100, off: false, beacon: false });
+  setConv(0); setBeacon(false); $('kill').setAttribute('aria-pressed', 'false'); $('kill').textContent = 'СТОП МОТОРОВ';
+  for (let i = 0; i < 10; i++) spawn();
+  $('ov').hidden = true; canvas.focus({ preventScroll: true });
+}
+function end(reason) {
+  game.on = false;
+  const rec = game.score > game.best; if (rec) { game.best = game.score; store.set('best', game.best); }
+  $('ov').hidden = false;
+  $('card').innerHTML = `<h2>${reason}</h2>
+    <div class="res"><div><b>${game.score}</b><span>очков</span></div><div><b>${game.deliv}</b><span>предметов сдано</span></div><div><b>${game.best}</b><span>${rec ? 'новый рекорд!' : 'рекорд'}</span></div></div>
+    <p class="small">${game.deliv ? 'Каждый сданный предмет — это пластик, который не станет микропластиком в тюлене.' : 'Мусор засчитывается, только когда ты сдаёшь его у причала.'}</p>
+    <button class="big" id="go">Ещё раз</button>`;
+  $('go').addEventListener('click', start); $('go').focus({ preventScroll: true });
+}
+function spawn() {
+  for (let n = 0; n < 30; n++) {
+    const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * (ARENA - 2.5);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - bot.x, z - bot.z) < 2.5 || Math.hypot(x - DOCK.x, z - DOCK.z) < 3 || z < -(ARENA - 2.5) && Math.abs(x) < 2) continue;
+    if (buoys.some(b => Math.hypot(x - b.x, z - b.z) < 0.8)) continue;
+    const t = pickType(), g = makeTrash(t.k);
+    g.rotation.y = Math.random() * 6.3;
+    game.items.push({ g, t, x, z, vx: (Math.random() - .5) * 0.04, vz: (Math.random() - .5) * 0.04, ph: Math.random() * 6 });
+    return;
+  }
+}
+let popT = 0;
+function pop(text, wx, wy, wz, color) {
+  const v = new THREE.Vector3(wx, wy, wz).project(camera); const r = canvas.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'pop'; d.textContent = text; if (color) d.style.color = color;
+  d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; d.style.top = ((1 - v.y) / 2 * r.height) + 'px';
+  $('stage').appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+let alertKey = '';
+function alertSet(text, kind) {
+  const el = $('alert'); const key = text + kind; if (key === alertKey) return; alertKey = key;
+  if (!text) { el.hidden = true; return; } el.hidden = false; el.textContent = text; el.className = 'alert' + (kind ? ' ' + kind : '');
+}
+
+/* ---------- loop ---------- */
+const fwd = new THREE.Vector3(), tmp = new THREE.Vector3(), camPos = new THREE.Vector3(8, 4, 10), camLook = new THREE.Vector3();
+let last = performance.now(), clock = 0;
+function step(dt) {
+  // command from joystick or keys
+  let jx = joy.x, jy = joy.y;
+  if (keys.has('w') || keys.has('arrowup') || keys.has('ц')) jy = 1;
+  if (keys.has('s') || keys.has('arrowdown') || keys.has('ы')) jy = -1;
+  if (keys.has('a') || keys.has('arrowleft') || keys.has('ф')) jx = -1;
+  if (keys.has('d') || keys.has('arrowright') || keys.has('в')) jx = 1;
+  let l = clamp(jy + jx * 0.8, -1, 1) * bot.spd, r = clamp(jy - jx * 0.8, -1, 1) * bot.spd;
+  if (!game.on || bot.off || bot.bat <= 0) { l = r = 0; }
+  // sonar: nearest obstacle ahead
+  fwd.set(-Math.cos(bot.th), 0, Math.sin(bot.th));
+  let son = null;
+  buoys.forEach(b => {
+    const dx = b.x - bot.x, dz = b.z - bot.z, along = dx * fwd.x + dz * fwd.z, lat = dx * fwd.z - dz * fwd.x;
+    if (along > 0 && Math.abs(lat) < 0.45) { const d = along - 0.47 - b.r; if (son === null || d < son) son = d; }
+  });
+  const rr = Math.hypot(bot.x, bot.z), outward = (bot.x * fwd.x + bot.z * fwd.z) / (rr || 1);
+  if (outward > 0.3) { const d = (ARENA - rr) / outward - 0.47; if (son === null || d < son) son = d; }
+  bot.son = son;
+  const blocked = son !== null && son < 0.6;
+  if (blocked && l + r > 0) { const avg = (l + r) / 2; l -= avg; r -= avg; }
+  bot.l += (l - bot.l) * Math.min(1, dt * 3); bot.r += (r - bot.r) * Math.min(1, dt * 3);
+  bot.v = (bot.l + bot.r) / 2 * VMAX; bot.w = (bot.r - bot.l) / 2 * TURN;
+  bot.th += bot.w * dt;
+  fwd.set(-Math.cos(bot.th), 0, Math.sin(bot.th));
+  bot.x += fwd.x * bot.v * dt; bot.z += fwd.z * bot.v * dt;
+  // collisions: shore, buoys, pier
+  const rad = Math.hypot(bot.x, bot.z); if (rad > ARENA) { bot.x *= ARENA / rad; bot.z *= ARENA / rad; }
+  buoys.forEach(b => { const dx = bot.x - b.x, dz = bot.z - b.z, d = Math.hypot(dx, dz), min = b.r + 0.42; if (d < min) { bot.x = b.x + dx / d * min; bot.z = b.z + dz / d * min; } });
+  if (bot.z < -(ARENA - 2) && Math.abs(bot.x) < 1.55) bot.z = -(ARENA - 2);
+  // battery
+  if (game.on) {
+    const use = 0.12 + 0.3 * (Math.abs(bot.l) + Math.abs(bot.r)) / 2 + (bot.conv ? 0.1 : 0) + (bot.beacon ? 0.02 : 0) - 0.08;
+    bot.bat = clamp(bot.bat - use * dt, 0, 100);
+    game.t -= dt;
+    if (game.t <= 0) return end('Время вышло');
+    if (bot.bat <= 0) return end('Батарея села');
+  }
+  // trash: drift, collect, push
+  const cosT = Math.cos(bot.th), sinT = Math.sin(bot.th);
+  game.items = game.items.filter(it => {
+    it.x += it.vx * dt; it.z += it.vz * dt;
+    const rr2 = Math.hypot(it.x, it.z); if (rr2 > ARENA - 0.5) { it.vx *= -1; it.vz *= -1; it.x *= (ARENA - .5) / rr2; it.z *= (ARENA - .5) / rr2; }
+    const dx = it.x - bot.x, dz = it.z - bot.z, along = dx * fwd.x + dz * fwd.z, lat = dx * fwd.z - dz * fwd.x;
+    if (bot.conv === 1 && game.on && along > 0.28 && along < 0.75 && Math.abs(lat) < 0.2) {
+      if (bot.bin.length < CAP) { game.flying.push({ g: it.g, t: it.t, k: 0 }); return false; }
+    }
+    if (along > -0.55 && along < 0.75 && Math.abs(lat) < 0.36) { // pushed by hull
+      const s = Math.sign(lat) || 1; it.x += fwd.z * s * 0.9 * dt + fwd.x * Math.max(0, bot.v) * dt; it.z += -fwd.x * s * 0.9 * dt + fwd.z * Math.max(0, bot.v) * dt;
+    }
+    return true;
+  });
+  // items riding the conveyor into the bin (robot local: bow −0.42 → bin +0.13, up 0.18)
+  game.flying = game.flying.filter(f => {
+    f.k += dt / 0.9;
+    const lx = -0.42 + 0.55 * Math.min(1, f.k), ly = 0.02 + 0.2 * Math.min(1, f.k);
+    tmp.set(lx, ly, 0).applyAxisAngle(THREE.Object3D.DefaultUp, bot.th).add(robot.position);
+    f.g.position.copy(tmp); f.g.rotation.y = bot.th;
+    if (f.k >= 1) { scene.remove(f.g); bot.bin.push(f.t); pop('+1 в бункер', tmp.x, tmp.y + .3, tmp.z, '#7dd3fc'); return false; }
+    return true;
+  });
+  // reverse throws the last item back
+  game.ejectT -= dt;
+  if (bot.conv === -1 && bot.bin.length && game.ejectT <= 0) {
+    game.ejectT = 1.1; const t = bot.bin.pop(), g = makeTrash(t.k);
+    game.items.push({ g, t, x: bot.x + fwd.x * 0.95, z: bot.z + fwd.z * 0.95, vx: fwd.x * 0.25, vz: fwd.z * 0.25, ph: 0 });
+  }
+  // unloading at the pier
+  const atDock = Math.hypot(bot.x - DOCK.x, bot.z - DOCK.z) < DOCK_R;
+  game.unloadT -= dt;
+  if (atDock && bot.bin.length && game.unloadT <= 0 && game.on) {
+    game.unloadT = 0.3; const t = bot.bin.shift(); game.score += t.v; game.deliv++;
+    pop('+' + t.v, bot.x, 0.8, bot.z);
+  }
+  // spawn
+  game.spawnT -= dt;
+  if (game.on && game.spawnT <= 0 && game.items.length < 16) { game.spawnT = 1.4; spawn(); }
+}
+function render(dt) {
+  clock += dt;
+  animateSea(clock);
+  const y = waveY(bot.x, bot.z, clock);
+  robot.position.set(bot.x, y, bot.z);
+  const gx = (waveY(bot.x + .3, bot.z, clock) - waveY(bot.x - .3, bot.z, clock)) / .6, gz = (waveY(bot.x, bot.z + .3, clock) - waveY(bot.x, bot.z - .3, clock)) / .6;
+  robot.rotation.set(0, 0, 0); robot.rotateY(bot.th); robot.rotateZ(-gx * 0.6 * Math.cos(bot.th)); robot.rotateX(gz * 0.6);
+  if (model) {
+    if (model.wheels.mL) model.wheels.mL.rotation.z += bot.r * 6 * dt;
+    if (model.wheels.mR) model.wheels.mR.rotation.z += bot.l * 6 * dt;
+    if (bot.conv) cleats.forEach(c => { c.position.x = 0.025 + ((c.userData.x0 - 0.025 + clock * 0.12 * bot.conv) % 0.45 + 0.45) % 0.45; });
+    const n = bot.bin.length; binItems.forEach((o, i) => { o.visible = n > i * (CAP / 3); });
+    const warn = bot.beacon || bot.bin.length >= CAP || (bot.son !== null && bot.son < 0.6) || bot.bat < 20;
+    beaconMats.forEach(m => { m.emissiveIntensity = warn ? (Math.sin(clock * 12) > 0 ? 4 : 0.3) : 0.6; });
+  }
+  game.items.forEach(it => { it.g.position.set(it.x, waveY(it.x, it.z, clock) + 0.015, it.z); it.g.rotation.x = Math.sin(clock * 1.3 + it.ph) * 0.15; it.g.rotation.y += dt * 0.15; });
+  buoys.forEach((b, i) => { b.g.position.y = waveY(b.x, b.z, clock) - 0.02; b.g.rotation.z = Math.sin(clock * 1.1 + i) * 0.08; });
+  zone.material.color.copy(bot.bin.length ? ZONE_ON : ZONE_OFF);
+  // arrow to the dock when the bin is full
+  arrowHolder.visible = bot.bin.length >= CAP && game.on;
+  if (arrowHolder.visible) { arrowHolder.position.set(bot.x, y + 0.85 + Math.sin(clock * 4) * 0.05, bot.z); arrowHolder.lookAt(DOCK.x, y + 0.85, DOCK.z); }
+  // camera
+  fwd.set(-Math.cos(bot.th), 0, Math.sin(bot.th));
+  if (camMode === 0) tmp.set(bot.x - fwd.x * 2.3, 1.3, bot.z - fwd.z * 2.3);
+  else if (camMode === 1) tmp.set(bot.x - fwd.x * 0.6, 5.5, bot.z - fwd.z * 0.6);
+  else tmp.set(bot.x + fwd.z * 2.4, 0.9, bot.z - fwd.x * 2.4);
+  camPos.lerp(tmp, Math.min(1, dt * 3)); camera.position.copy(camPos);
+  camLook.lerp(tmp.set(bot.x + fwd.x * 0.9, 0.15, bot.z + fwd.z * 0.9), Math.min(1, dt * 5)); camera.lookAt(camLook);
+  renderer.render(scene, camera);
+}
+function ui() {
+  $('h-score').textContent = game.score; $('h-time').textContent = fmt(game.t); $('h-deliv').textContent = game.deliv;
+  const bat = Math.round(bot.bat); $('t-bat').textContent = bat + '%'; $('t-bat').className = 'v num ' + (bat < 20 ? 'c-bad' : bat < 40 ? 'c-warn' : 'c-ok'); $('b-bat').style.width = bat + '%';
+  const n = bot.bin.length; $('t-bin').textContent = n + '/' + CAP; $('t-bin').className = 'v num ' + (n >= CAP ? 'c-bad' : n >= CAP - 2 ? 'c-warn' : ''); $('b-bin').style.width = (n / CAP * 100) + '%';
+  const s = bot.son; $('t-son').textContent = s === null || s > 3 ? '—' : Math.max(0, Math.round(s * 100)) + ' см'; $('t-son').className = 'v num ' + (s !== null && s < 0.6 ? 'c-bad' : s !== null && s < 1.2 ? 'c-warn' : ''); $('b-son').style.width = (s === null ? 0 : clamp(1 - s / 3, 0, 1) * 100) + '%';
+  if (!game.on) return alertSet('');
+  if (bot.off) alertSet('Моторы обесточены — нажми «Включить моторы»', 'warn');
+  else if (bot.son !== null && bot.son < 0.6) alertSet('STOP: OBSTACLE — сонар остановил ход вперёд', '');
+  else if (n >= CAP) alertSet('Бункер полон — плыви к причалу (жёлтый круг)', 'warn');
+  else if (bot.bat < 20) alertSet('Низкий заряд батареи', 'warn');
+  else if (Math.hypot(bot.x - DOCK.x, bot.z - DOCK.z) < DOCK_R && n) alertSet('Выгрузка у причала…', 'ok');
+  else if (bot.conv === 0 && game.t > ROUND - 12) alertSet('Включи конвейер «Сбор» — Пробел или кнопка на пульте', 'warn');
+  else alertSet('');
+}
+function resize() {
+  const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas); resize();
+let uiT = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (document.hidden) return;
+  step(dt); render(dt);
+  uiT -= dt; if (uiT <= 0) { uiT = 0.1; ui(); }
+}
+requestAnimationFrame(loop);
+if (/[?&]test\b/.test(location.search)) window.__t = { game, bot, get model() { return model; }, put(dx, dz) { const t = TYPES[0], g = makeTrash(t.k); game.items.push({ g, t, x: bot.x + dx, z: bot.z + dz, vx: 0, vz: 0, ph: 0 }); } };
+}
+</script>
+</body>
+</html>
