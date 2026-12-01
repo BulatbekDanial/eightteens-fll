@@ -548,11 +548,11 @@ function applyReveal(){
 }
 const COUNTED = new Set();
 function countUp(){
-  document.querySelectorAll(".stat b[data-count]").forEach((b, i) => {
+  document.querySelectorAll(".tb-v[data-count]").forEach((b, i) => {
     const n = +b.dataset.count, key = i + ":" + n;
     if(COUNTED.has(key) || !(n > 0) || reduced() || !("IntersectionObserver" in window)) return;
     b.textContent = "0";
-    const io = new IntersectionObserver(es => { if(!es.some(x => x.isIntersecting)) return; io.disconnect(); COUNTED.add(key); const t0 = performance.now(); const step = now => { const k = Math.min(1, (now - t0) / 1100); const live = document.querySelectorAll(".stat b[data-count]")[i]; if(live) live.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if(k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    const io = new IntersectionObserver(es => { if(!es.some(x => x.isIntersecting)) return; io.disconnect(); COUNTED.add(key); const t0 = performance.now(); const step = now => { const k = Math.min(1, (now - t0) / 1100); const live = document.querySelectorAll(".tb-v[data-count]")[i]; if(live) live.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if(k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
     io.observe(b);
   });
 }
