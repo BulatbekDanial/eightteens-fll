@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hydrogenix · мини-игра</title>
+<title>Aquajenix · мини-игра</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -95,14 +95,14 @@ canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
 <body>
 <div class="game">
   <div class="stage" id="stage">
-    <canvas id="c" tabindex="0" aria-label="Мини-игра: робот Hydrogenix раскладывает капсулы гидрогеля в степи"></canvas>
+    <canvas id="c" tabindex="0" aria-label="Мини-игра: робот Aquajenix доставляет порции гидрогеля к саженцам"></canvas>
     <div class="hud" aria-live="polite">
       <div class="chip score"><b>Очки</b><span class="num" id="h-score">0</span></div>
       <div class="chip"><b>Время</b><span class="num" id="h-time">2:30</span></div>
       <div class="chip"><b>Прижилось</b><span class="num" id="h-deliv">0</span></div>
     </div>
     <div class="alert" id="alert" hidden></div>
-    <div class="keys">WASD / стрелки — движение · Пробел — сбросить капсулу · C — камера</div>
+    <div class="keys">WASD / стрелки — движение · Пробел — выдать порцию · C — камера</div>
     <div class="ov" id="ov">
       <div class="card" id="card">
         <h2>Озелени степь Мангыстау</h2>
@@ -111,15 +111,15 @@ canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
     </div>
   </div>
 
-  <aside class="pult" aria-label="Пульт Hydrogenix">
+  <aside class="pult" aria-label="Пульт Aquajenix">
     <div class="ph">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#1B3A8F"/><path d="M13 5c-4 5-6 8-6 11a6 6 0 0 0 12 0c0-3-2-6-6-11z" fill="#7DD3FC"/></svg>
-      <div><strong>Hydrogenix Пульт</strong><small>192.168.4.1 · игра</small></div>
+      <div><strong>Aquajenix Пульт</strong><small>192.168.4.1 · игра</small></div>
       <span class="pill">Демо</span>
     </div>
     <div class="tiles">
       <div class="tile"><b>Батарея</b><span class="v num" id="t-bat">100%</span><div class="bar"><i id="b-bat"></i></div></div>
-      <div class="tile"><b>Капсулы</b><span class="v num" id="t-bin">14/14</span><div class="bar"><i id="b-bin"></i></div></div>
+      <div class="tile"><b>Таблетки</b><span class="v num" id="t-bin">14/14</span><div class="bar"><i id="b-bin"></i></div></div>
       <div class="tile"><b>Wi-Fi</b><span class="v num" id="t-son">—</span><div class="bar"><i id="b-son"></i></div></div>
     </div>
     <div class="drive">
@@ -128,7 +128,7 @@ canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
         <span class="lbl" style="bottom:5%;left:50%;transform:translateX(-50%)">НАЗАД</span>
         <div class="knob" id="knob"></div>
       </div>
-      <div class="drop"><b>Заслонка</b><button class="dropbtn" id="drop">▼<br>Сбросить<br>капсулу</button></div>
+      <div class="drop"><b>Дозатор</b><button class="dropbtn" id="drop">▼<br>Выдать<br>порцию</button></div>
     </div>
     <div><div class="lbl2" style="text-align:left;margin-bottom:6px">Скорость</div>
       <div class="speed" role="group" aria-label="Скорость"><button data-spd="0.4">40%</button><button data-spd="0.7" aria-pressed="true">70%</button><button data-spd="1">100%</button></div></div>
@@ -140,13 +140,13 @@ canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="hydrogenix-model.js"></script>
+<script src="aquajenix-model.js"></script>
 <script>
 {
 'use strict';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const store = { get(k, d) { try { const v = localStorage.getItem('hydrogenix.game.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('hydrogenix.game.' + k, JSON.stringify(v)); } catch (e) {} } };
+const store = { get(k, d) { try { const v = localStorage.getItem('aquajenix.game.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('aquajenix.game.' + k, JSON.stringify(v)); } catch (e) {} } };
 
 const ROUND = 150, CAP = 14, ARENA = 12, VMAX = 1.25, TURN = 1.9, HIT = 0.38, SCALE = 4.4, HOLES = 8;
 const BASE = new THREE.Vector3(0, 0, -(ARENA - 2.6)), BASE_R = 1.6;
@@ -190,7 +190,7 @@ const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: l
     const a = 2.2 + i * 0.06, r = ARENA + rnd(6, 9), h = rnd(1.5, 4);
     const b = new THREE.Mesh(new THREE.BoxGeometry(rnd(1, 2), h, rnd(1, 2)), M(i % 2 ? 0xf3f4f6 : 0xe5e7eb)); b.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); scene.add(b);
   }
-  // база: навес и ящик с капсулами
+  // база: навес и ящик с таблетками
   const post = M(0x6b7280), cloth = M(0x2f9e6a, { side: THREE.DoubleSide });
   [[-1.2, -0.7], [1.2, -0.7], [-1.2, 0.7], [1.2, 0.7]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8), post); p.position.set(BASE.x + x, 0.8, BASE.z - 1.5 + z); scene.add(p); });
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.06, 1.8), cloth); roof.position.set(BASE.x, 1.62, BASE.z - 1.5); scene.add(roof);
@@ -231,9 +231,8 @@ let model = null;
 const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.32, 16), new THREE.MeshBasicMaterial({ color: 0xffc928 }));
 arrow.rotation.x = Math.PI / 2; const arrowHolder = new THREE.Group(); arrowHolder.add(arrow); arrowHolder.visible = false; scene.add(arrowHolder);
 
-HydrogenixModel.load(THREE, 'model/Hydrogenix_v1.glb').then(m => {
+AquajenixModel.load(THREE, 'model/Aquajenix_v1.glb').then(m => {
   model = m; m.root.scale.setScalar(SCALE); m.root.rotation.y = Math.PI; // нос модели в +X, в игре вперёд — −X
-  if (m.drone) m.drone.visible = false;
   robot.add(m.root); showStart();
 }).catch(err => { $('loadmsg').textContent = 'Не удалось загрузить модель: ' + (err && err.message || err); });
 
@@ -276,11 +275,11 @@ function showStart() {
   $('ov').hidden = false;
   $('card').innerHTML = `<h2>Озелени степь Мангыстау</h2>
     <ul><li>Подъезжай к <b>лунке с сухим саженцем</b> (жёлтый круг) так, чтобы робот встал прямо над ней.</li>
-    <li>Нажми <b>«Сбросить капсулу»</b> или Пробел: заслонка в дне откроется, капсула упадёт в лунку, и саженец оживёт.</li>
-    <li>Чем точнее попадание, тем больше очков. Мимо лунки — капсула пропала.</li>
-    <li>В бункере <b>${CAP} капсул</b>. Пополнить их можно на <b>базе</b> под навесом — в жёлтом круге.</li>
+    <li>Нажми <b>«Выдать порцию»</b> или Пробел: дозатор выдаст одну таблетку гидрогеля, она скатится по жёлобу в лунку, и саженец оживёт.</li>
+    <li>Чем точнее попадание, тем больше очков. Мимо лунки — порция пропала.</li>
+    <li>В контейнере <b>${CAP} таблеток</b>. Пополнить их можно на <b>базе</b> под навесом — в жёлтом круге.</li>
     <li>У тебя <b>2:30</b> и батарея. Чем дальше от базы, тем слабее Wi-Fi.</li></ul>
-    <p class="small">Управление: джойстик на пульте или WASD / стрелки, Пробел — сброс.${game.best ? ' Твой рекорд: <b>' + game.best + '</b>.' : ''}</p>
+    <p class="small">Управление: джойстик на пульте или WASD / стрелки, Пробел — порция.${game.best ? ' Твой рекорд: <b>' + game.best + '</b>.' : ''}</p>
     <button class="big" id="go">Старт</button>`;
   $('go').addEventListener('click', start);
 }
@@ -299,7 +298,7 @@ function end(reason) {
   $('ov').hidden = false;
   $('card').innerHTML = `<h2>${reason}</h2>
     <div class="res"><div><b>${game.score}</b><span>очков</span></div><div><b>${game.grown}</b><span>саженцев прижилось</span></div><div><b>${game.best}</b><span>${rec ? 'новый рекорд!' : 'рекорд'}</span></div></div>
-    <p class="small">${game.grown ? 'Каждая капсула Hydrogenix держит воду у корней несколько дней — в Мангыстау, где в год выпадает 130–180 мм осадков, это шанс для саженца.' : 'Капсула засчитывается, только если она упала в лунку.'}</p>
+    <p class="small">${game.grown ? 'Одна порция гидрогеля Hydrogenix у стебля помогает почве дольше оставаться влажной между поливами.' : 'Порция засчитывается, только если таблетка упала в лунку.'}</p>
     <button class="big" id="go">Ещё раз</button>`;
   $('go').addEventListener('click', start); $('go').focus({ preventScroll: true });
 }
@@ -327,7 +326,7 @@ function alertSet(text, kind) {
 function dropCapsule() {
   if (!game.on || bot.caps <= 0 || bot.flapT > 0.15) return;
   bot.caps--; bot.flapT = 0.6;
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), capMat); m.position.set(bot.x, 0.22, bot.z); scene.add(m);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 16), capMat); m.position.set(bot.x, 0.22, bot.z); scene.add(m);
   game.falling.push({ m, x: bot.x, z: bot.z, y: 0.22, vy: 0 });
 }
 function land(f) {
@@ -368,7 +367,7 @@ function step(dt) {
     if (game.t <= 0) return end('Время вышло');
     if (bot.bat <= 0) return end('Батарея села');
   }
-  // капсулы падают
+  // таблетки падают
   game.falling = game.falling.filter(f => {
     if (f.done) return false;
     f.vy -= 9.8 * dt; f.y += f.vy * dt; f.m.position.y = Math.max(0.05, f.y);
@@ -398,7 +397,7 @@ function render(dt) {
   if (model) {
     if (model.wheels.whL) model.wheels.whL.rotation.z -= bot.l * 9 * dt;
     if (model.wheels.whR) model.wheels.whR.rotation.z -= bot.r * 9 * dt;
-    if (model.parts.flap) model.parts.flap.visible = !(bot.flapT > 0);
+    if (model.parts.slider) model.parts.slider.position.x = model.parts.slider.userData.base.x + (bot.flapT > 0 ? 0.031 : 0);
     if (model.parts.caps) { const k = bot.caps / CAP; model.parts.caps.children.forEach((c, i, a) => { c.visible = i < Math.round(a.length * k); }); }
   }
   game.holes.forEach(h => { if (!h.wet) h.o.mark.material.opacity = 0.45 + 0.3 * Math.sin(clock * 4 + h.x); });
@@ -422,10 +421,10 @@ function ui() {
   if (!game.on) return alertSet('');
   const near = game.holes.some(h => !h.wet && Math.hypot(bot.x - h.x, bot.z - h.z) < HIT);
   if (bot.off) alertSet('Моторы обесточены — нажми «Включить моторы»', 'warn');
-  else if (n === 0) alertSet('Капсулы кончились — езжай на базу (жёлтый круг)', 'warn');
+  else if (n === 0) alertSet('Таблетки кончились — езжай на базу (жёлтый круг)', 'warn');
   else if (bot.bat < 20) alertSet('Низкий заряд батареи', 'warn');
-  else if (Math.hypot(bot.x - BASE.x, bot.z - BASE.z) < BASE_R && n < CAP) alertSet('Загрузка капсул на базе…', 'ok');
-  else if (near) alertSet('Робот над лункой — сбрасывай!', 'ok');
+  else if (Math.hypot(bot.x - BASE.x, bot.z - BASE.z) < BASE_R && n < CAP) alertSet('Загрузка таблеток на базе…', 'ok');
+  else if (near) alertSet('Робот у лунки — выдавай порцию!', 'ok');
   else alertSet('');
 }
 function resize() {

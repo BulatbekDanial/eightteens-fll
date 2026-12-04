@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Робот EightTeens · 3D</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:13px/1.4 "Manrope","Segoe UI",system-ui,sans-serif;color:#dbe6fb}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.tip{position:absolute;left:12px;top:10px;background:rgb(6 18 46 / .7);border:1px solid rgb(255 255 255 / .15);border-radius:999px;padding:5px 11px;pointer-events:none;transition:opacity .6s}
+.bar{position:absolute;right:10px;top:8px;display:flex;gap:6px}
+.bar button{font:inherit;font-weight:700;font-size:12px;color:#dbe6fb;background:rgb(6 18 46 / .7);border:1px solid rgb(255 255 255 / .18);border-radius:9px;padding:6px 10px;cursor:pointer}
+.bar button[aria-pressed="true"]{background:#FFC928;color:#1b1400;border-color:#FFC928}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:#9AABCB}
+</style>
+</head>
+<body>
+<div class="msg" id="msg">Загружаю 3D-модель…</div>
+<div class="tip" id="tip">Тяните, чтобы повернуть робота</div>
+<div class="bar"><button id="b-att" aria-pressed="true">Насадки</button><button id="b-rot" aria-pressed="true">Вращение</button></div>
+<script src="../aquajenix/vendor/three.min.js"></script>
+<script src="../aquajenix/vendor/OrbitControls.js"></script>
+<script>
+/* 3D-модель LEGO-робота команды по тому же описанию деталей, что и в Route Studio (team-robot.json).
+   Координаты в мм: +X вперёд, +Y вверх, +Z влево. Модель «висит» и медленно покачивается. */
+(function () {
+  'use strict';
+  const COLORS = { white: '#eef0ef', black: '#2a2d31', lightGrey: '#a5a9ad', darkGrey: '#5b6066', red: '#c9292d', yellow: '#f2cd37', orange: '#ef8a2c', blue: '#1e66c8', azure: '#36aebf', green: '#2c9f4b', lime: '#a4c639', magenta: '#c4458f', tan: '#d9bb7b', brown: '#6b3a22', lavender: '#b9a4dd', transClear: '#d8eef2' };
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { document.getElementById('msg').textContent = '3D недоступно в этом браузере'; return; }
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+  scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x24305a, 1.05));
+  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(300, 600, 400); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x8fb4ff, 0.55); rim.position.set(-400, 200, -500); scene.add(rim);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 260; controls.maxDistance = 1100;
+  controls.autoRotate = true; controls.autoRotateSpeed = 1.1; controls.target.set(20, 45, 0);
+  camera.position.set(420, 330, 470);
+
+  const mats = new Map();
+  const M = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(COLORS[c] || c).convertSRGBToLinear(), roughness: 0.45, metalness: 0.03 }, o))); return mats.get(k); };
+  const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 28), SPH = new THREE.SphereGeometry(1, 18, 12);
+  const mesh = (g, m, s, p, r) => { const o = new THREE.Mesh(g, m); o.scale.set(...s); if (p) o.position.set(...p); if (r) o.rotation.set(...r); return o; };
+
+  function part(p) {
+    const g = new THREE.Group();
+    const [sx, sy, sz] = p.size, c = p.color;
+    switch (p.kind) {
+      case 'frame':
+        g.add(mesh(BOX, M(c), [sx, sy, 7.4], [0, 0, sz / 2 - 3.7]), mesh(BOX, M(c), [sx, sy, 7.4], [0, 0, -sz / 2 + 3.7]),
+          mesh(BOX, M(c), [7.4, sy, sz], [sx / 2 - 3.7, 0, 0]), mesh(BOX, M(c), [7.4, sy, sz], [-sx / 2 + 3.7, 0, 0])); break;
+      case 'wheel': {
+        const d = Math.max(sx, sy) / 2;
+        g.add(mesh(CYL, M('black', { roughness: 0.9 }), [d, sz, d], null, [Math.PI / 2, 0, 0]), mesh(CYL, M('lightGrey'), [d * 0.62, sz + 0.6, d * 0.62], null, [Math.PI / 2, 0, 0]));
+        g.userData.wheel = true; break;
+      }
+      case 'hub': {
+        g.add(mesh(BOX, M('white'), [sx, sy, sz]));
+        // экран 5 × 5 и кнопка; лицо хаба смотрит вверх
+        const lit = M('#ffb347', { emissive: new THREE.Color('#ff9a1f'), emissiveIntensity: 0.9 });
+        [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].forEach(([a, b]) => g.add(mesh(BOX, lit, [6, 1, 6], [a * 8 - 10, sy / 2 + 0.4, b * 8])));
+        g.add(mesh(CYL, M('#d5dbe3'), [8, 2, 8], [22, sy / 2 + 0.6, 0]));
+        break;
+      }
+      case 'motor': {
+        g.add(mesh(BOX, M(c === 'azure' ? 'white' : c), [sx, sy, sz]));
+        g.add(mesh(BOX, M('azure'), [sx * 0.35, sy * 1.02, sz * 1.02], [-sx * 0.3, 0, 0]));
+        g.add(mesh(CYL, M('azure'), [sy * 0.4, 3, sy * 0.4], [sx * 0.3, 0, (p.pos[2] >= 0 ? 1 : -1) * (sz / 2 + 1.5)], [Math.PI / 2, 0, 0]));
+        break;
+      }
+      case 'gear': g.add(mesh(CYL, M(c), [Math.max(sx, sy) / 2, sz, Math.max(sx, sy) / 2], null, [Math.PI / 2, 0, 0])); break;
+      case 'caster': g.add(mesh(SPH, M('#c7ccd1', { metalness: 0.8, roughness: 0.25 }), [sx / 2, sx / 2, sx / 2])); break;
+      case 'beam': {
+        g.add(mesh(BOX, M(c), [sx, sy, sz]));
+        // отверстия балки
+        const along = sx >= sz && sx >= sy ? 'x' : sz >= sy ? 'z' : 'y', len = Math.max(sx, sy, sz), n = Math.min(24, Math.round(len / 8));
+        const hole = M('#1b1d20');
+        for (let i = 0; i < n; i++) { const t = -len / 2 + 4 + i * 8; const pos = along === 'x' ? [t, 0, 0] : along === 'z' ? [0, 0, t] : [0, t, 0]; g.add(mesh(CYL, hole, [2.4, (along === 'y' ? sz : sy) + 0.4, 2.4], pos, along === 'y' ? [Math.PI / 2, 0, 0] : null)); }
+        break;
+      }
+      case 'brick': case 'plate': {
+        g.add(mesh(BOX, M(c), [sx, sy, sz]));
+        if (p.studs !== false && sx >= 8 && sz >= 8) for (let i = 0; i < Math.round(sx / 8); i++) for (let j = 0; j < Math.round(sz / 8); j++) g.add(mesh(CYL, M(c), [2.4, 1.8, 2.4], [-sx / 2 + 4 + i * 8, sy / 2 + 0.9, -sz / 2 + 4 + j * 8]));
+        break;
+      }
+      default: g.add(mesh(BOX, M(c), [sx, sy, sz]));
+    }
+    g.position.set(...p.pos); g.rotation.y = (p.yaw || 0) * Math.PI / 180;
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+    return g;
+  }
+
+  const robot = new THREE.Group(); scene.add(robot);
+  const attach = new THREE.Group(); robot.add(attach);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(150, 48), new THREE.MeshBasicMaterial({ color: 0x000814, transparent: true, opacity: 0.28, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+  fetch('team-robot.json').then(r => r.json()).then(spec => {
+    spec.parts.forEach(p => { const g = part(p); (p.attachment ? attach : robot).add(g); });
+    document.getElementById('msg').remove();
+  }).catch(() => { document.getElementById('msg').textContent = 'Не удалось загрузить модель'; });
+
+  document.getElementById('b-rot').onclick = e => { controls.autoRotate = !controls.autoRotate; e.target.setAttribute('aria-pressed', controls.autoRotate); };
+  document.getElementById('b-att').onclick = e => { attach.visible = !attach.visible; e.target.setAttribute('aria-pressed', attach.visible); };
+  controls.addEventListener('start', () => { document.getElementById('tip').style.opacity = 0; });
+
+  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+  let visible = true, t0 = performance.now();
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    if (!visible) return;
+    const t = (now - t0) / 1000;
+    robot.position.y = 40 + Math.sin(t * 1.4) * 8;            // модель «висит» над сеткой
+    robot.rotation.z = Math.sin(t * 0.9) * 0.025;
+    shadow.scale.setScalar(1 - Math.sin(t * 1.4) * 0.04);
+    controls.update(); renderer.render(scene, camera);
+  })(t0);
+})();
+</script>
+</body>
+</html>

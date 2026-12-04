@@ -158,17 +158,17 @@ async function loadRemote(){
   }catch{}
 }
 // fills keys that were added to the template later, so old saved content keeps working
-// проект сменился с TazaSu на Hydrogenix: старые сохранённые тексты проекта не должны перекрывать новые
+// проект сменился (TazaSu → Hydrogenix → Aquajenix): старые сохранённые тексты проекта не должны перекрывать новые
 function migrate(c){
-  if(!c || !c.project || !/tazasu/i.test(String(c.project.name || ""))) return c;
+  if(!c || !c.project || !/^(tazasu|hydrogenix)$/i.test(String(c.project.name || "").trim())) return c;
   c = structuredClone(c);
   delete c.project; delete c.game; delete c.tips; delete c.gallery;
   if(c.hero){ delete c.hero.title; delete c.hero.lead; }
   if(c.about) delete c.about.items;
   if(c.robot){ delete c.robot.lead; delete c.robot.specs; if(!c.robot.photo) delete c.robot.photo; }
   if(c.shop && Array.isArray(c.shop.products)){
-    const neu = DEFAULT.shop.products.find(p => p.id === "hydrogenix-3d");
-    c.shop.products = c.shop.products.map(p => p && p.id === "tazasu-3d" ? Object.assign(structuredClone(neu), { price: p.price }) : p);
+    const neu = DEFAULT.shop.products.find(p => p.id === "aquajenix-3d");
+    c.shop.products = c.shop.products.map(p => p && (p.id === "tazasu-3d" || p.id === "hydrogenix-3d") ? Object.assign(structuredClone(neu), { price: p.price }) : p);
   }
   return c;
 }
@@ -275,18 +275,19 @@ const navItems = () => ["about","team","project","game","studio","robot","season
 let secN = 0;
 const secHead = (id, title, lead) => `<header class="sh"><div class="sh-l"><span class="sh-n mono">${String(++secN).padStart(2,"0")}</span><span class="sh-k mono">${esc(t(UI.nav[id]) || id)}</span><h2>${esc(title)}</h2></div>${lead ? `<p class="sh-r">${lead}</p>` : ""}</header>`;
 
-/* технический рисунок Hydrogenix: вид сбоку с размерами, линии прорисовываются при загрузке (масштаб 2 px = 1 мм) */
+/* технический рисунок Aquajenix: вид сбоку с размерами, линии прорисовываются при загрузке (масштаб 2 px = 1 мм) */
 function drawingSVG(){
-  return `<svg class="draw" viewBox="0 0 560 360" role="img" aria-label="Hydrogenix: робот-носитель капсул, вид сбоку" style="--el:${el()}">
+  return `<svg class="draw" viewBox="0 0 560 360" role="img" aria-label="Aquajenix: робот с дозатором гидрогеля, вид сбоку" style="--el:${el()}">
     <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
     <g class="ln water"><path d="M20 290H262c4 0 6 12 18 12s14-12 18-12H545"/></g>
     <g class="ln hull">
       <path d="M110 258V150h340v108H314M246 258H110"/>
       <rect x="106" y="142" width="348" height="8" rx="2"/>
       <path d="M208 128h144M208 128l38 130M352 128l-38 130"/>
-      <path d="M246 260l16 26" />
-      <circle cx="262" cy="232" r="11"/><circle cx="292" cy="214" r="11"/><circle cx="270" cy="194" r="11"/><circle cx="304" cy="176" r="11"/>
-      <circle cx="281" cy="281" r="8"/>
+      <rect x="242" y="246" width="80" height="12" rx="2"/><rect x="266" y="246" width="30" height="12" class="thin"/>
+      <path d="M322 262l124 24M322 276l124 22M446 286v12" />
+      <rect x="264" y="228" width="34" height="10" rx="3"/><rect x="270" y="210" width="34" height="10" rx="3"/><rect x="262" y="192" width="34" height="10" rx="3"/>
+      <rect x="430" y="300" width="22" height="8" rx="3"/>
       <circle cx="220" cy="225" r="65"/><circle cx="220" cy="225" r="40" class="thin"/><circle cx="220" cy="225" r="6"/>
       <rect x="128" y="168" width="104" height="10" rx="2"/>
       <rect x="150" y="196" width="46" height="44" rx="3"/><path d="M196 206h20M216 206l30 52" class="thin"/>
@@ -302,13 +303,15 @@ function drawingSVG(){
       <text x="280" y="350" text-anchor="middle">170 мм</text>
       <text x="520" y="209" transform="rotate(90 520 209)" text-anchor="middle">81</text>
       <text x="220" y="316" text-anchor="middle">⌀65</text>
-      <text x="280" y="120" text-anchor="middle">≈ 14 КАПСУЛ</text>
+      <text x="280" y="120" text-anchor="middle">КОНТЕЙНЕР</text>
       <text x="180" y="164" text-anchor="middle">ESP32</text>
       <text x="173" y="222" text-anchor="middle" class="sm">SG90</text>
-      <text x="400" y="243" text-anchor="middle" class="sm">2×18650</text>
-      <text x="330" y="306" class="sm">ЛУНКА</text>
+      <text x="400" y="243" text-anchor="middle" class="sm">БАТАРЕЯ</text>
+      <text x="282" y="272" text-anchor="middle" class="sm">1 ПОРЦИЯ</text>
+      <text x="392" y="268" class="sm">НАУА</text>
+      
     </g>
-    <g class="stamp mono"><rect x="20" y="20" width="148" height="44"/><path d="M20 38h148M98 20v18"/><text x="26" y="33">HYDROGENIX</text><text x="104" y="33">v1</text><text x="26" y="55">EightTeens · 2:1</text></g>
+    <g class="stamp mono"><rect x="20" y="20" width="148" height="44"/><path d="M20 38h148M98 20v18"/><text x="26" y="33">AQUAJENIX</text><text x="104" y="33">v1</text><text x="26" y="55">EightTeens · 2:1</text></g>
   </svg>`;
 }
 
@@ -396,7 +399,7 @@ function robotHtml(){
   return `<section class="band alt" id="robot"><div class="wrap">
     ${secHead("robot", t(R.title), esc(t(R.lead)))}
     <div class="robot">
-      <div class="robot-pic">${R.photo ? `<img src="${esc(R.photo)}" alt="${esc(R.name)}" loading="lazy">` : botSVG()}${R.best ? `<div class="best"><b class="mono">${esc(R.best)}</b><span>${esc(t(R.bestLabel))}</span></div>` : ""}</div>
+      <div class="robot-pic${R.model3d ? " robot-3d" : ""}">${R.model3d ? `<iframe src="${esc(R.model3d)}" title="3D" loading="lazy"></iframe>` : R.photo ? `<img src="${esc(R.photo)}" alt="${esc(R.name)}" loading="lazy">` : botSVG()}${R.best ? `<div class="best"><b class="mono">${esc(R.best)}</b><span>${esc(t(R.bestLabel))}</span></div>` : ""}</div>
       <div><h3 class="rname">${esc(R.name)}</h3>
         <dl class="sheet">${R.specs.map(s => `<div><dt class="mono">${esc(t(s.k))}</dt><dd>${esc(t(s.v))}</dd></div>`).join("")}</dl></div>
     </div>
@@ -493,7 +496,7 @@ function contactHtml(){
 }
 
 function tickerHtml(){
-  const words = [D.brand.name, "BIOGLOW 2026–27", "Hydrogenix", t(D.brand.city), "FIRST LEGO League", "Route Studio", "Segiz"].filter(Boolean);
+  const words = [D.brand.name, "BIOGLOW 2026–27", "Aquajenix", t(D.brand.city), "FIRST LEGO League", "Route Studio", "Segiz"].filter(Boolean);
   const row = words.map(w => `<span>${esc(w)}</span><i aria-hidden="true">✦</i>`).join("");
   return `<div class="ticker-wrap" aria-hidden="true"><div class="ticker"><div class="ticker-in">${row}${row}${row}${row}</div></div></div>`;
 }
@@ -885,12 +888,12 @@ function editorBody(){
       <div class="ecard"><div class="hd"><b>Инновационный проект</b></div>${inp("Название проекта","project.name")}${inp("Описание","project.lead",{area:true})}</div>
       ${D.project.parts.map((p,i) => listCard("project.parts", lt(p.title), i, D.project.parts.length, `<label class="f">Иконка<select data-path="project.parts.${i}.icon">${Object.keys(PART_ICONS).map(k => `<option ${k === p.icon ? "selected" : ""}>${k}</option>`).join("")}</select></label>${inp("Заголовок","project.parts."+i+".title")}${inp("Текст","project.parts."+i+".text",{area:true})}`)).join("")}
       ${addBtn("project.parts","Карточка проекта")}
-      <div class="ecard"><div class="hd"><b>Оригинал документации Hydrogenix</b></div>${fileField("PDF без водяного знака (видит только команда)","project.docOriginal","private","application/pdf")}<p class="small">На странице робота у вошедшей команды появится кнопка «Скачать оригинал». Все остальные видят только копию с водяным знаком.</p></div>
+      <div class="ecard"><div class="hd"><b>Оригинал документации Aquajenix</b></div>${fileField("PDF без водяного знака (видит только команда)","project.docOriginal","private","application/pdf")}<p class="small">На странице робота у вошедшей команды появится кнопка «Скачать оригинал». Все остальные видят только копию с водяным знаком.</p></div>
       <div class="ecard"><div class="hd"><b>Цифры проекта</b></div>
         ${(D.project.facts || []).map((f,i) => listCard("project.facts", lt(f.value), i, D.project.facts.length, `<div class="two">${inp("Число","project.facts."+i+".value")}${inp("Подпись","project.facts."+i+".label")}</div>`)).join("")}${addBtn("project.facts","Цифра")}</div>
       <div class="ecard"><div class="hd"><b>Раздел Route Studio</b></div>${inp("Заголовок","studio.title")}${inp("Описание","studio.lead",{area:true})}${inp("Адрес приложения","studio.url")}
         ${(D.studio.features || []).map((f,i) => listCard("studio.features", lt(f.t), i, D.studio.features.length, inp("Функция","studio.features."+i+".t") + inp("Описание","studio.features."+i+".d"))).join("")}${addBtn("studio.features","Функция")}</div>
-      <div class="ecard"><div class="hd"><b>Раздел «Игра» и страница робота</b></div>${inp("Заголовок","game.title")}${inp("Описание","game.lead",{area:true})}${inp("Текст кнопки","game.cta")}${inp("Примечание (например, что игра на русском)","game.note")}${inp("Адрес игры","game.url")}${inp("Адрес страницы робота","game.robotUrl")}<p class="small">Файлы лежат в папке hydrogenix/. Пустой адрес игры — раздел скрыт.</p></div>
+      <div class="ecard"><div class="hd"><b>Раздел «Игра» и страница робота</b></div>${inp("Заголовок","game.title")}${inp("Описание","game.lead",{area:true})}${inp("Текст кнопки","game.cta")}${inp("Примечание (например, что игра на русском)","game.note")}${inp("Адрес игры","game.url")}${inp("Адрес страницы робота","game.robotUrl")}<p class="small">Файлы лежат в папке aquajenix/. Пустой адрес игры — раздел скрыт.</p></div>
       <div class="ecard"><div class="hd"><b>Этапы работы (кирпичики)</b></div>${inp("Заголовок блока","project.rubricTitle")}
         ${D.project.rubric.map((r,i) => listCard("project.rubric", lt(r.title), i, D.project.rubric.length, inp("Заголовок","project.rubric."+i+".title") + inp("Текст","project.rubric."+i+".text",{area:true}))).join("")}${addBtn("project.rubric","Этап")}</div>
       <div class="ecard"><div class="hd"><b>Робот</b></div>${inp("Имя робота","robot.name")}${inp("Описание","robot.lead",{area:true})}
