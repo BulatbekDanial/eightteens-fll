@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hydrogenix · мини-игра</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#06122E;--panel:#0B1B42;--panel2:#11255A;--line:#1E3570;--fg:#E6ECF8;--muted:#93A3C4;--accent:#2DD4BF;--accent-ink:#04201C;--conv:#FB923C;--ok:#34D399;--warn:#FBBF24;--bad:#F87171;--gold:#FFC928}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 "Manrope","Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;height:100%}
+.stage{position:relative;overflow:hidden;background:#c9ad7f}
+canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:rgb(6 18 46 / .72);border:1px solid rgb(255 255 255 / .14);backdrop-filter:blur(6px);border-radius:12px;padding:7px 12px;display:flex;flex-direction:column;gap:2px}
+.chip b{font:700 10px/1 "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chip span{font:700 18px/1.1 "IBM Plex Mono",monospace}
+.chip.score span{color:var(--gold)}
+.alert{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--bad);color:#fff;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;box-shadow:0 8px 24px rgb(0 0 0 / .35);white-space:nowrap;pointer-events:none}
+.alert.warn{background:var(--warn);color:#3a2700}
+.alert.ok{background:var(--ok);color:#03281b}
+@media (max-width:1000px){.alert{top:auto;bottom:12px}}
+.keys{position:absolute;left:12px;bottom:10px;font-size:12px;color:rgb(255 255 255 / .75);pointer-events:none}
+.pop{position:absolute;pointer-events:none;font:800 18px "Manrope",sans-serif;color:var(--gold);text-shadow:0 2px 8px rgb(0 0 0 / .5);animation:pop 1s ease-out forwards}
+@keyframes pop{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,-160%)}}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgb(6 18 46 / .62);backdrop-filter:blur(3px);padding:16px}
+.card{max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgb(0 0 0 / .45)}
+.card h2{margin:0;font:600 22px/1.15 "Unbounded",sans-serif}
+.card ul{margin:0;padding-left:18px;color:var(--muted);display:flex;flex-direction:column;gap:5px;font-size:14px}
+.card ul b{color:var(--fg)}
+.card .res{display:flex;gap:10px}
+.card .res div{flex:1;background:var(--panel2);border-radius:12px;padding:10px 12px}
+.card .res b{display:block;font:800 26px "IBM Plex Mono",monospace;color:var(--gold)}
+.card .res span{font-size:12px;color:var(--muted)}
+.big{border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px;padding:13px 18px;min-height:48px}
+.big:hover{filter:brightness(1.08)}
+.small{font-size:12px;color:var(--muted)}
+/* pult */
+.pult{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px;padding:14px;overflow:auto}
+.ph{display:flex;align-items:center;gap:8px}
+.ph strong{font:800 16px/1 "Manrope",sans-serif}
+.ph small{display:block;font:600 10px/1 "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.pill{margin-left:auto;border:1px solid var(--warn);color:var(--warn);background:rgb(251 191 36 / .12);border-radius:999px;padding:4px 9px;font:700 11px/1 "Manrope",sans-serif}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 9px;display:flex;flex-direction:column;gap:4px}
+.tile b{font:700 9.5px/1 "Manrope",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.tile .v{font:700 17px/1.1 "IBM Plex Mono",monospace}
+.bar{height:5px;border-radius:3px;background:rgb(255 255 255 / .08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .3s}
+.c-ok{color:var(--ok)}.c-warn{color:var(--warn)}.c-bad{color:var(--bad)}
+.drive{display:grid;grid-template-columns:1fr 84px;gap:10px;align-items:stretch}
+.joy{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--panel2) 0 34%,#0d1f4b 35% 100%);border:1px solid var(--line);touch-action:none;user-select:none}
+.joy::before,.joy::after{content:"";position:absolute;background:var(--line)}
+.joy::before{left:50%;top:10%;bottom:10%;width:1px}.joy::after{top:50%;left:10%;right:10%;height:1px}
+.joy .lbl{position:absolute;font:700 9px/1 "Manrope",sans-serif;color:var(--muted);letter-spacing:.08em}
+.knob{position:absolute;left:50%;top:50%;width:36%;aspect-ratio:1;margin:-18% 0 0 -18%;border-radius:50%;background:var(--accent);box-shadow:0 6px 18px rgb(0 0 0 / .4);z-index:2;transition:transform .12s}
+.joy.active .knob{transition:none}
+.conv{display:flex;flex-direction:column;gap:6px}
+.conv > b,.lbl2{font:700 10px/1 "Manrope",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:center}
+.seg{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:1}
+.seg button{flex:1;border:0;background:var(--panel2);padding:6px 2px;font-weight:700;font-size:12px;min-height:44px}
+.seg button+button{border-top:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--conv);color:#fff}
+.seg button.stop[aria-pressed="true"]{background:#2a3c6b;color:var(--fg)}
+.speed{display:flex;gap:6px}
+.speed button{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 0;font-weight:700;font-size:13px}
+.speed button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.row{display:flex;gap:8px}
+.btn{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px;font-weight:700;font-size:13px;min-height:44px}
+.btn[aria-pressed="true"]{background:var(--conv);color:#fff;border-color:var(--conv)}
+.kill{width:100%;border:0;border-radius:12px;background:var(--bad);color:#fff;font-weight:800;font-size:15px;letter-spacing:.04em;padding:13px;min-height:50px}
+.kill[aria-pressed="true"]{background:#16a34a}
+@media (max-width:760px){
+  html,body{height:auto;overflow:visible}
+  .game{grid-template-columns:1fr;grid-template-rows:520px auto;height:auto}
+  .card{padding:16px 18px;gap:8px}.card h2{font-size:20px}.card ul{font-size:13px}
+  .pult{border-left:0;border-top:1px solid var(--line)}
+  .drive{grid-template-columns:minmax(0,220px) 90px;justify-content:center}
+  .keys{display:none}
+}
+.drop{flex:1;display:flex;flex-direction:column;gap:6px}
+.drop > b{font:700 10px/1 "Manrope",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:center}
+.dropbtn{flex:1;border:0;border-radius:12px;background:var(--gold);color:#1b1400;font-weight:800;font-size:13px;line-height:1.2;min-height:90px}
+.dropbtn:disabled{opacity:.45;cursor:not-allowed}
+.dropbtn.open{background:var(--conv);color:#fff}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="stage" id="stage">
+    <canvas id="c" tabindex="0" aria-label="Мини-игра: робот Hydrogenix раскладывает капсулы гидрогеля в степи"></canvas>
+    <div class="hud" aria-live="polite">
+      <div class="chip score"><b>Очки</b><span class="num" id="h-score">0</span></div>
+      <div class="chip"><b>Время</b><span class="num" id="h-time">2:30</span></div>
+      <div class="chip"><b>Прижилось</b><span class="num" id="h-deliv">0</span></div>
+    </div>
+    <div class="alert" id="alert" hidden></div>
+    <div class="keys">WASD / стрелки — движение · Пробел — сбросить капсулу · C — камера</div>
+    <div class="ov" id="ov">
+      <div class="card" id="card">
+        <h2>Озелени степь Мангыстау</h2>
+        <p class="small" id="loadmsg">Загружаю 3D-модель робота…</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="pult" aria-label="Пульт Hydrogenix">
+    <div class="ph">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#1B3A8F"/><path d="M13 5c-4 5-6 8-6 11a6 6 0 0 0 12 0c0-3-2-6-6-11z" fill="#7DD3FC"/></svg>
+      <div><strong>Hydrogenix Пульт</strong><small>192.168.4.1 · игра</small></div>
+      <span class="pill">Демо</span>
+    </div>
+    <div class="tiles">
+      <div class="tile"><b>Батарея</b><span class="v num" id="t-bat">100%</span><div class="bar"><i id="b-bat"></i></div></div>
+      <div class="tile"><b>Капсулы</b><span class="v num" id="t-bin">14/14</span><div class="bar"><i id="b-bin"></i></div></div>
+      <div class="tile"><b>Wi-Fi</b><span class="v num" id="t-son">—</span><div class="bar"><i id="b-son"></i></div></div>
+    </div>
+    <div class="drive">
+      <div class="joy" id="joy" aria-label="Джойстик движения">
+        <span class="lbl" style="top:5%;left:50%;transform:translateX(-50%)">ВПЕРЁД</span>
+        <span class="lbl" style="bottom:5%;left:50%;transform:translateX(-50%)">НАЗАД</span>
+        <div class="knob" id="knob"></div>
+      </div>
+      <div class="drop"><b>Заслонка</b><button class="dropbtn" id="drop">▼<br>Сбросить<br>капсулу</button></div>
+    </div>
+    <div><div class="lbl2" style="text-align:left;margin-bottom:6px">Скорость</div>
+      <div class="speed" role="group" aria-label="Скорость"><button data-spd="0.4">40%</button><button data-spd="0.7" aria-pressed="true">70%</button><button data-spd="1">100%</button></div></div>
+    <div class="row"><button class="btn" id="cam">Камера: сзади</button></div>
+    <button class="kill" id="kill" aria-pressed="false">СТОП МОТОРОВ</button>
+    <p class="small">Как на настоящем роботе: ESP32 раздаёт свою сеть Wi-Fi, а если команды с телефона пропадают дольше 0,5 с, моторы останавливаются.</p>
+  </aside>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="hydrogenix-model.js"></script>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const store = { get(k, d) { try { const v = localStorage.getItem('hydrogenix.game.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('hydrogenix.game.' + k, JSON.stringify(v)); } catch (e) {} } };
+
+const ROUND = 150, CAP = 14, ARENA = 12, VMAX = 1.25, TURN = 1.9, HIT = 0.38, SCALE = 4.4, HOLES = 8;
+const BASE = new THREE.Vector3(0, 0, -(ARENA - 2.6)), BASE_R = 1.6;
+const ROCKS = [[5, -4], [-6, 3], [7, 5], [-3.5, -6.5], [-9, -2.5], [2, 9], [8, -6.5], [-7, 7.5]];
+
+/* ---------- renderer ---------- */
+const canvas = $('c');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+catch (e) { $('loadmsg').textContent = '3D недоступно в этом браузере. Откройте страницу в Chrome, Edge или Safari.'; throw e; }
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xe9dcc0, 18, 46);
+{ const cv = document.createElement('canvas'); cv.width = 2; cv.height = 256; const g = cv.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#3d7fd0'); gr.addColorStop(.6, '#a9cdee'); gr.addColorStop(1, '#efe3c8'); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; scene.background = tx; }
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x7a5c3a, 0.95));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(-8, 14, 6); scene.add(sun);
+const lin = c => new THREE.Color(c).convertSRGBToLinear();
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(c), roughness: 0.9 }, o));
+
+/* ---------- dry steppe: cracked ground, Mangystau mesas, Aktau on the horizon ---------- */
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+  g.fillStyle = '#cfb184'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${110 + Math.random() * 60},${85 + Math.random() * 40},${50 + Math.random() * 30},${Math.random() * 0.25})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
+  g.strokeStyle = 'rgba(96,70,42,.4)'; g.lineWidth = 1.3;
+  for (let i = 0; i < 60; i++) { let x = Math.random() * 512, y = Math.random() * 512; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 60; y += (Math.random() - .5) * 60; g.lineTo(x, y); } g.stroke(); }
+  const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(10, 10);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: tx, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(ARENA - 0.04, ARENA + 0.04, 128), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 46; i++) {
+    const a = i / 46 * Math.PI * 2 + rnd(-.04, .04), r = rnd(ARENA + 9, ARENA + 18), h = rnd(1.2, 3.4), w = rnd(4, 9);
+    const mesa = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.55, h, 7), M(i % 3 ? 0xe7dcc4 : 0xd2b48c, { flatShading: true }));
+    mesa.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); mesa.rotation.y = rnd(0, 3); scene.add(mesa);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = 2.2 + i * 0.06, r = ARENA + rnd(6, 9), h = rnd(1.5, 4);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(rnd(1, 2), h, rnd(1, 2)), M(i % 2 ? 0xf3f4f6 : 0xe5e7eb)); b.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); scene.add(b);
+  }
+  // база: навес и ящик с капсулами
+  const post = M(0x6b7280), cloth = M(0x2f9e6a, { side: THREE.DoubleSide });
+  [[-1.2, -0.7], [1.2, -0.7], [-1.2, 0.7], [1.2, 0.7]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8), post); p.position.set(BASE.x + x, 0.8, BASE.z - 1.5 + z); scene.add(p); });
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.06, 1.8), cloth); roof.position.set(BASE.x, 1.62, BASE.z - 1.5); scene.add(roof);
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.6), M(0x8b6a43)); crate.position.set(BASE.x, 0.25, BASE.z - 1.6); scene.add(crate);
+  for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), M(0xc8a24a, { roughness: .4 })); c.position.set(BASE.x - 0.3 + (i % 3) * 0.3, 0.55, BASE.z - 1.75 + Math.floor(i / 3) * 0.15); scene.add(c); }
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.05), M(0xffc928)); sign.position.set(BASE.x, 2.0, BASE.z - 0.65); scene.add(sign);
+}
+const ZONE_ON = lin(0xffc928), ZONE_OFF = lin(0xb59a3a);
+const zone = new THREE.Mesh(new THREE.TorusGeometry(BASE_R, 0.05, 8, 64), new THREE.MeshBasicMaterial({ color: ZONE_ON.clone() }));
+zone.rotation.x = -Math.PI / 2; zone.position.copy(BASE).setY(0.04); scene.add(zone);
+const zoneFill = new THREE.Mesh(new THREE.CircleGeometry(BASE_R, 48), new THREE.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: 0.16, depthWrite: false }));
+zoneFill.rotation.x = -Math.PI / 2; zoneFill.position.copy(BASE).setY(0.03); scene.add(zoneFill);
+// камни и саксаул — препятствия
+const rocks = ROCKS.map(([x, z], i) => {
+  const g = new THREE.Group();
+  if (i % 2) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), M(0x9c8a72, { flatShading: true })); r.scale.set(1, 0.65, 1.1); r.position.y = 0.2; g.add(r); }
+  else { const tr = M(0x6b5640); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.7, 6), tr); t.position.y = 0.35; g.add(t); [[0.2, 0.6], [-0.18, 0.55], [0, 0.75]].forEach(([dx, y]) => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 0), M(0x7c8f5a, { flatShading: true })); b.position.set(dx, y, dx * 0.5); g.add(b); }); }
+  g.position.set(x, 0, z); g.rotation.y = i; scene.add(g); return { g, x, z, r: 0.42 };
+});
+
+/* ---------- лунки с саженцами ---------- */
+const holeMat = M(0x5b4127), dryMat = M(0x9a7b4f), greenMat = M(0x3fa34d), capMat = M(0xc8a24a, { roughness: .4 });
+function makeHole() {
+  const g = new THREE.Group();
+  const h = new THREE.Mesh(new THREE.CircleGeometry(0.34, 28), holeMat); h.rotation.x = -Math.PI / 2; h.position.y = 0.012; g.add(h);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 6, 28), M(0x8a6a44)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.02; g.add(rim);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.32, 6), dryMat); stem.position.y = 0.16; g.add(stem);
+  const leaves = [];
+  for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 5), dryMat); const a = k * Math.PI / 2; l.position.set(Math.cos(a) * 0.06, 0.26 + k * 0.03, Math.sin(a) * 0.06); l.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(l); leaves.push(l); }
+  const mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: 0.7, depthWrite: false })); mark.rotation.x = -Math.PI / 2; mark.position.y = 0.015; g.add(mark);
+  scene.add(g); return { g, stem, leaves, mark };
+}
+
+/* ---------- robot ---------- */
+const bot = { x: 0, z: -6.5, th: -Math.PI / 2, v: 0, w: 0, l: 0, r: 0, caps: CAP, bat: 100, off: false, spd: 0.7, sig: 1, flapT: 0 };
+const robot = new THREE.Group(); scene.add(robot);
+let model = null;
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.32, 16), new THREE.MeshBasicMaterial({ color: 0xffc928 }));
+arrow.rotation.x = Math.PI / 2; const arrowHolder = new THREE.Group(); arrowHolder.add(arrow); arrowHolder.visible = false; scene.add(arrowHolder);
+
+HydrogenixModel.load(THREE, 'model/Hydrogenix_v1.glb').then(m => {
+  model = m; m.root.scale.setScalar(SCALE); m.root.rotation.y = Math.PI; // нос модели в +X, в игре вперёд — −X
+  if (m.drone) m.drone.visible = false;
+  robot.add(m.root); showStart();
+}).catch(err => { $('loadmsg').textContent = 'Не удалось загрузить модель: ' + (err && err.message || err); });
+
+/* ---------- input ---------- */
+const joy = { x: 0, y: 0, active: false };
+const joyEl = $('joy'), knob = $('knob');
+function joyMove(e) {
+  const r = joyEl.getBoundingClientRect(), R = r.width / 2;
+  let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
+  const d = Math.hypot(dx, dy); if (d > 1) { dx /= d; dy /= d; }
+  joy.x = dx; joy.y = -dy;
+  knob.style.transform = `translate(${dx * R * 0.62}px,${dy * R * 0.62}px)`;
+}
+joyEl.addEventListener('pointerdown', e => { joy.active = true; joyEl.classList.add('active'); joyEl.setPointerCapture(e.pointerId); joyMove(e); });
+joyEl.addEventListener('pointermove', e => { if (joy.active) joyMove(e); });
+const joyEnd = () => { joy.active = false; joy.x = joy.y = 0; joyEl.classList.remove('active'); knob.style.transform = ''; };
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+
+const keys = new Set();
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (k === ' ' && !e.repeat) dropCapsule();
+  else if ((k === 'c' || k === 'с') && !e.repeat) $('cam').click();
+  else keys.add(k);
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
+$('drop').addEventListener('click', () => dropCapsule());
+document.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => { bot.spd = +b.dataset.spd; document.querySelectorAll('[data-spd]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+$('kill').addEventListener('click', () => { bot.off = !bot.off; $('kill').setAttribute('aria-pressed', String(bot.off)); $('kill').textContent = bot.off ? 'ВКЛЮЧИТЬ МОТОРЫ' : 'СТОП МОТОРОВ'; });
+let camMode = 0; const CAMS = ['сзади', 'сверху', 'сбоку'];
+$('cam').addEventListener('click', () => { camMode = (camMode + 1) % 3; $('cam').textContent = 'Камера: ' + CAMS[camMode]; });
+
+/* ---------- game state ---------- */
+const game = { on: false, t: ROUND, score: 0, grown: 0, holes: [], falling: [], refillT: 0, spawnT: 0, best: store.get('best', 0) };
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function showStart() {
+  $('ov').hidden = false;
+  $('card').innerHTML = `<h2>Озелени степь Мангыстау</h2>
+    <ul><li>Подъезжай к <b>лунке с сухим саженцем</b> (жёлтый круг) так, чтобы робот встал прямо над ней.</li>
+    <li>Нажми <b>«Сбросить капсулу»</b> или Пробел: заслонка в дне откроется, капсула упадёт в лунку, и саженец оживёт.</li>
+    <li>Чем точнее попадание, тем больше очков. Мимо лунки — капсула пропала.</li>
+    <li>В бункере <b>${CAP} капсул</b>. Пополнить их можно на <b>базе</b> под навесом — в жёлтом круге.</li>
+    <li>У тебя <b>2:30</b> и батарея. Чем дальше от базы, тем слабее Wi-Fi.</li></ul>
+    <p class="small">Управление: джойстик на пульте или WASD / стрелки, Пробел — сброс.${game.best ? ' Твой рекорд: <b>' + game.best + '</b>.' : ''}</p>
+    <button class="big" id="go">Старт</button>`;
+  $('go').addEventListener('click', start);
+}
+function clearHoles() { game.holes.forEach(h => scene.remove(h.o.g)); game.falling.forEach(f => scene.remove(f.m)); game.holes = []; game.falling = []; }
+function start() {
+  clearHoles();
+  Object.assign(game, { on: true, t: ROUND, score: 0, grown: 0, refillT: 0, spawnT: 0 });
+  Object.assign(bot, { x: 0, z: -6.5, th: -Math.PI / 2, v: 0, w: 0, l: 0, r: 0, caps: CAP, bat: 100, off: false, flapT: 0 });
+  $('kill').setAttribute('aria-pressed', 'false'); $('kill').textContent = 'СТОП МОТОРОВ';
+  for (let i = 0; i < HOLES; i++) spawn();
+  $('ov').hidden = true; canvas.focus({ preventScroll: true });
+}
+function end(reason) {
+  game.on = false;
+  const rec = game.score > game.best; if (rec) { game.best = game.score; store.set('best', game.best); }
+  $('ov').hidden = false;
+  $('card').innerHTML = `<h2>${reason}</h2>
+    <div class="res"><div><b>${game.score}</b><span>очков</span></div><div><b>${game.grown}</b><span>саженцев прижилось</span></div><div><b>${game.best}</b><span>${rec ? 'новый рекорд!' : 'рекорд'}</span></div></div>
+    <p class="small">${game.grown ? 'Каждая капсула Hydrogenix держит воду у корней несколько дней — в Мангыстау, где в год выпадает 130–180 мм осадков, это шанс для саженца.' : 'Капсула засчитывается, только если она упала в лунку.'}</p>
+    <button class="big" id="go">Ещё раз</button>`;
+  $('go').addEventListener('click', start); $('go').focus({ preventScroll: true });
+}
+function spawn() {
+  for (let n = 0; n < 40; n++) {
+    const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * (ARENA - 3);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - bot.x, z - bot.z) < 2.2 || Math.hypot(x - BASE.x, z - BASE.z) < 3) continue;
+    if (rocks.some(b => Math.hypot(x - b.x, z - b.z) < 1.2) || game.holes.some(h => Math.hypot(x - h.x, z - h.z) < 1.6)) continue;
+    const o = makeHole(); o.g.position.set(x, 0, z); o.g.rotation.y = Math.random() * 6;
+    game.holes.push({ o, x, z, wet: false, grow: 0 }); return;
+  }
+}
+function pop(text, wx, wy, wz, color) {
+  const v = new THREE.Vector3(wx, wy, wz).project(camera); const r = canvas.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'pop'; d.textContent = text; if (color) d.style.color = color;
+  d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; d.style.top = ((1 - v.y) / 2 * r.height) + 'px';
+  $('stage').appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+let alertKey = '';
+function alertSet(text, kind) {
+  const el = $('alert'); const key = text + kind; if (key === alertKey) return; alertKey = key;
+  if (!text) { el.hidden = true; return; } el.hidden = false; el.textContent = text; el.className = 'alert' + (kind ? ' ' + kind : '');
+}
+function dropCapsule() {
+  if (!game.on || bot.caps <= 0 || bot.flapT > 0.15) return;
+  bot.caps--; bot.flapT = 0.6;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), capMat); m.position.set(bot.x, 0.22, bot.z); scene.add(m);
+  game.falling.push({ m, x: bot.x, z: bot.z, y: 0.22, vy: 0 });
+}
+function land(f) {
+  let best = null, bd = 1e9;
+  game.holes.forEach(h => { if (h.wet) return; const d = Math.hypot(f.x - h.x, f.z - h.z); if (d < bd) { bd = d; best = h; } });
+  if (best && bd < HIT) {
+    best.wet = true; best.o.mark.visible = false;
+    const pts = bd < HIT * 0.4 ? 15 : 10; game.score += pts; game.grown++;
+    pop('+' + pts + (pts > 10 ? ' точно!' : ''), best.x, 0.7, best.z, '#4ade80');
+    f.m.position.set(best.x, 0.03, best.z);
+  } else { pop('мимо лунки', f.x, 0.6, f.z, '#fca5a5'); setTimeout(() => scene.remove(f.m), 1500); }
+}
+
+/* ---------- loop ---------- */
+const fwd = new THREE.Vector3(), tmp = new THREE.Vector3(), camPos = new THREE.Vector3(0, 4, -2), camLook = new THREE.Vector3();
+let last = performance.now(), clock = 0;
+function step(dt) {
+  let jx = joy.x, jy = joy.y;
+  if (keys.has('w') || keys.has('arrowup') || keys.has('ц')) jy = 1;
+  if (keys.has('s') || keys.has('arrowdown') || keys.has('ы')) jy = -1;
+  if (keys.has('a') || keys.has('arrowleft') || keys.has('ф')) jx = -1;
+  if (keys.has('d') || keys.has('arrowright') || keys.has('в')) jx = 1;
+  let l = clamp(jy + jx * 0.8, -1, 1) * bot.spd, r = clamp(jy - jx * 0.8, -1, 1) * bot.spd;
+  if (!game.on || bot.off || bot.bat <= 0) { l = r = 0; }
+  bot.l += (l - bot.l) * Math.min(1, dt * 4); bot.r += (r - bot.r) * Math.min(1, dt * 4);
+  bot.v = (bot.l + bot.r) / 2 * VMAX; bot.w = (bot.r - bot.l) / 2 * TURN;
+  bot.th += bot.w * dt;
+  fwd.set(-Math.cos(bot.th), 0, Math.sin(bot.th));
+  bot.x += fwd.x * bot.v * dt; bot.z += fwd.z * bot.v * dt;
+  const rad = Math.hypot(bot.x, bot.z); if (rad > ARENA - 0.4) { bot.x *= (ARENA - 0.4) / rad; bot.z *= (ARENA - 0.4) / rad; }
+  rocks.forEach(b => { const dx = bot.x - b.x, dz = bot.z - b.z, d = Math.hypot(dx, dz), min = b.r + 0.4; if (d < min) { bot.x = b.x + dx / d * min; bot.z = b.z + dz / d * min; } });
+  bot.sig = clamp(1 - Math.hypot(bot.x - BASE.x, bot.z - BASE.z) / (ARENA * 2.2), 0.15, 1);
+  bot.flapT = Math.max(0, bot.flapT - dt);
+  if (game.on) {
+    const use = 0.14 + 0.36 * (Math.abs(bot.l) + Math.abs(bot.r)) / 2;
+    bot.bat = clamp(bot.bat - use * dt, 0, 100);
+    game.t -= dt;
+    if (game.t <= 0) return end('Время вышло');
+    if (bot.bat <= 0) return end('Батарея села');
+  }
+  // капсулы падают
+  game.falling = game.falling.filter(f => {
+    if (f.done) return false;
+    f.vy -= 9.8 * dt; f.y += f.vy * dt; f.m.position.y = Math.max(0.05, f.y);
+    if (f.y <= 0.05) { f.done = true; land(f); return false; }
+    return true;
+  });
+  // саженцы растут
+  game.holes.forEach(h => {
+    if (!h.wet || h.grow >= 1) return;
+    h.grow = Math.min(1, h.grow + dt / 1.2);
+    const s = 1 + h.grow * 0.9; h.o.stem.scale.set(1, s, 1); h.o.stem.position.y = 0.16 * s;
+    h.o.leaves.forEach((lf, k) => { lf.material = greenMat; lf.scale.setScalar(1 + h.grow * 0.8); lf.position.y = (0.26 + k * 0.03) * s; });
+    if (h.o.stem.material !== greenMat && h.grow > 0.3) h.o.stem.material = greenMat;
+  });
+  // новые лунки
+  game.spawnT -= dt;
+  if (game.on && game.spawnT <= 0 && game.holes.filter(h => !h.wet).length < HOLES) { game.spawnT = 1.5; spawn(); }
+  // пополнение на базе
+  const atBase = Math.hypot(bot.x - BASE.x, bot.z - BASE.z) < BASE_R;
+  game.refillT -= dt;
+  if (atBase && bot.caps < CAP && game.refillT <= 0 && game.on) { game.refillT = 0.18; bot.caps++; if (bot.caps === CAP) pop('бункер полон', bot.x, 0.9, bot.z, '#7dd3fc'); }
+}
+function render(dt) {
+  clock += dt;
+  robot.position.set(bot.x, 0, bot.z);
+  robot.rotation.set(0, bot.th, 0);
+  if (model) {
+    if (model.wheels.whL) model.wheels.whL.rotation.z -= bot.l * 9 * dt;
+    if (model.wheels.whR) model.wheels.whR.rotation.z -= bot.r * 9 * dt;
+    if (model.parts.flap) model.parts.flap.visible = !(bot.flapT > 0);
+    if (model.parts.caps) { const k = bot.caps / CAP; model.parts.caps.children.forEach((c, i, a) => { c.visible = i < Math.round(a.length * k); }); }
+  }
+  game.holes.forEach(h => { if (!h.wet) h.o.mark.material.opacity = 0.45 + 0.3 * Math.sin(clock * 4 + h.x); });
+  zone.material.color.copy(bot.caps < CAP ? ZONE_ON : ZONE_OFF);
+  arrowHolder.visible = bot.caps === 0 && game.on;
+  if (arrowHolder.visible) { arrowHolder.position.set(bot.x, 0.95 + Math.sin(clock * 4) * 0.05, bot.z); arrowHolder.lookAt(BASE.x, 0.95, BASE.z); }
+  fwd.set(-Math.cos(bot.th), 0, Math.sin(bot.th));
+  if (camMode === 0) tmp.set(bot.x - fwd.x * 2.4, 1.5, bot.z - fwd.z * 2.4);
+  else if (camMode === 1) tmp.set(bot.x - fwd.x * 0.4, 5.5, bot.z - fwd.z * 0.4);
+  else tmp.set(bot.x + fwd.z * 2.4, 0.9, bot.z - fwd.x * 2.4);
+  camPos.lerp(tmp, Math.min(1, dt * 3)); camera.position.copy(camPos);
+  camLook.lerp(tmp.set(bot.x + fwd.x * 0.9, 0.1, bot.z + fwd.z * 0.9), Math.min(1, dt * 5)); camera.lookAt(camLook);
+  renderer.render(scene, camera);
+}
+function ui() {
+  $('h-score').textContent = game.score; $('h-time').textContent = fmt(game.t); $('h-deliv').textContent = game.grown;
+  const bat = Math.round(bot.bat); $('t-bat').textContent = bat + '%'; $('t-bat').className = 'v num ' + (bat < 20 ? 'c-bad' : bat < 40 ? 'c-warn' : 'c-ok'); $('b-bat').style.width = bat + '%';
+  const n = bot.caps; $('t-bin').textContent = n + '/' + CAP; $('t-bin').className = 'v num ' + (n === 0 ? 'c-bad' : n <= 3 ? 'c-warn' : ''); $('b-bin').style.width = (n / CAP * 100) + '%';
+  const sg = Math.round(bot.sig * 100); $('t-son').textContent = sg + '%'; $('t-son').className = 'v num ' + (sg < 40 ? 'c-warn' : 'c-ok'); $('b-son').style.width = sg + '%';
+  const btn = $('drop'); btn.disabled = !game.on || n === 0; btn.classList.toggle('open', bot.flapT > 0);
+  if (!game.on) return alertSet('');
+  const near = game.holes.some(h => !h.wet && Math.hypot(bot.x - h.x, bot.z - h.z) < HIT);
+  if (bot.off) alertSet('Моторы обесточены — нажми «Включить моторы»', 'warn');
+  else if (n === 0) alertSet('Капсулы кончились — езжай на базу (жёлтый круг)', 'warn');
+  else if (bot.bat < 20) alertSet('Низкий заряд батареи', 'warn');
+  else if (Math.hypot(bot.x - BASE.x, bot.z - BASE.z) < BASE_R && n < CAP) alertSet('Загрузка капсул на базе…', 'ok');
+  else if (near) alertSet('Робот над лункой — сбрасывай!', 'ok');
+  else alertSet('');
+}
+function resize() {
+  const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas); resize();
+let uiT = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (document.hidden) return;
+  step(dt); render(dt);
+  uiT -= dt; if (uiT <= 0) { uiT = 0.1; ui(); }
+}
+requestAnimationFrame(loop);
+if (/[?&]test\b/.test(location.search)) window.__t = { game, bot, get model() { return model; }, drop: dropCapsule, goto(h) { bot.x = h.x; bot.z = h.z; } };
+}
+</script>
+</body>
+</html>

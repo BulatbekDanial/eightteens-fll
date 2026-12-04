@@ -48,7 +48,7 @@ const loc = (en, ru, kk) => ({ en, ru, kk: kk ?? ru });
 
 /* ================= UI strings ================= */
 const UI = {
-  nav: { about: loc("About","О нас","Біз туралы"), team: loc("Team","Команда","Команда"), project: loc("Project","Проект","Жоба"), tazasu: loc("Mini-game","Игра","Ойын"), studio: loc("Route Studio","Route Studio","Route Studio"), robot: loc("Robot","Робот","Робот"), season: loc("Season","Сезон","Маусым"), gallery: loc("Gallery","Галерея","Галерея"), shop: loc("Shop","Магазин","Дүкен"), first: loc("FIRST","FIRST","FIRST"), faq: loc("FAQ","Вопросы","Сұрақтар"), reviews: loc("Feedback","Отзывы","Пікірлер"), contact: loc("Contact","Контакты","Байланыс") },
+  nav: { about: loc("About","О нас","Біз туралы"), team: loc("Team","Команда","Команда"), project: loc("Project","Проект","Жоба"), game: loc("Mini-game","Игра","Ойын"), studio: loc("Route Studio","Route Studio","Route Studio"), robot: loc("Robot","Робот","Робот"), season: loc("Season","Сезон","Маусым"), gallery: loc("Gallery","Галерея","Галерея"), shop: loc("Shop","Магазин","Дүкен"), first: loc("FIRST","FIRST","FIRST"), faq: loc("FAQ","Вопросы","Сұрақтар"), reviews: loc("Feedback","Отзывы","Пікірлер"), contact: loc("Contact","Контакты","Байланыс") },
   writeUs: loc("Write to us","Написать нам","Бізге жазу"),
   heroCta: loc("Our project","Наш проект","Біздің жоба"),
   playGame: loc("Play the mini-game","Сыграть в мини-игру","Шағын ойынды ойнау"),
@@ -66,7 +66,7 @@ const UI = {
   photoSoon: loc("Photo coming soon","Фото скоро будет","Сурет жақында"),
   galleryTitle: loc("Gallery","Галерея","Галерея"),
   fullScreen: loc("Open full screen","Открыть на весь экран","Толық экранда ашу"),
-  askBot: loc("I am Segiz, the EightTeens robot. Tap me for a fact about FLL and the Caspian!","Я Сегиз, робот EightTeens. Нажми на меня — расскажу факт про FLL и Каспий!","Мен Сегізбін, EightTeens роботы. Мені бас — FLL мен Каспий туралы дерек айтамын!"),
+  askBot: loc("I am Segiz, the EightTeens robot. Tap me for a fact about FLL and Mangystau!","Я Сегиз, робот EightTeens. Нажми на меня — расскажу факт про FLL и Мангыстау!","Мен Сегізбін, EightTeens роботы. Мені бас — FLL мен Маңғыстау туралы дерек айтамын!"),
   rvName: loc("Your name or team *","Ваше имя или команда *","Атыңыз немесе команда *"),
   rvRole: loc("Who are you?","Кто вы?","Сіз кімсіз?"),
   roles: { expert: loc("Expert","Эксперт","Сарапшы"), judge: loc("Judge","Судья","Төреші"), team: loc("FLL team","Команда FLL","FLL командасы"), parent: loc("Parent / guest","Родитель / гость","Ата-ана / қонақ") },
@@ -158,7 +158,22 @@ async function loadRemote(){
   }catch{}
 }
 // fills keys that were added to the template later, so old saved content keeps working
+// проект сменился с TazaSu на Hydrogenix: старые сохранённые тексты проекта не должны перекрывать новые
+function migrate(c){
+  if(!c || !c.project || !/tazasu/i.test(String(c.project.name || ""))) return c;
+  c = structuredClone(c);
+  delete c.project; delete c.game; delete c.tips; delete c.gallery;
+  if(c.hero){ delete c.hero.title; delete c.hero.lead; }
+  if(c.about) delete c.about.items;
+  if(c.robot){ delete c.robot.lead; delete c.robot.specs; if(!c.robot.photo) delete c.robot.photo; }
+  if(c.shop && Array.isArray(c.shop.products)){
+    const neu = DEFAULT.shop.products.find(p => p.id === "hydrogenix-3d");
+    c.shop.products = c.shop.products.map(p => p && p.id === "tazasu-3d" ? Object.assign(structuredClone(neu), { price: p.price }) : p);
+  }
+  return c;
+}
 function mergeDefaults(c){
+  c = migrate(c);
   const out = structuredClone(DEFAULT);
   (function walk(dst, src){
     Object.keys(src || {}).forEach(k => {
@@ -253,44 +268,45 @@ function contactsHtml(big){
   if(b.email) out.push(`<button type="button" class="mailpill" data-copymail="${esc(b.email)}">${ICONS.mail}<span class="cl">Email</span><span class="ch">${esc(b.email)}</span><span class="tip">${esc(t(UI.copy))}</span></button>`);
   return `<div class="contacts${big ? " big" : ""}">${out.join("")}</div>`;
 }
-const navItems = () => ["about","team","project","tazasu","studio","robot","season","shop","gallery","first","faq","contact"];
+const navItems = () => ["about","team","project","game","studio","robot","season","shop","gallery","first","faq","contact"];
 // заголовок раздела: номер листа, метка и заголовок слева, пояснение справа
 let secN = 0;
 const secHead = (id, title, lead) => `<header class="sh"><div class="sh-l"><span class="sh-n mono">${String(++secN).padStart(2,"0")}</span><span class="sh-k mono">${esc(t(UI.nav[id]) || id)}</span><h2>${esc(title)}</h2></div>${lead ? `<p class="sh-r">${lead}</p>` : ""}</header>`;
 
-/* технический рисунок TazaSu: вид сбоку с размерами, линии прорисовываются при загрузке */
+/* технический рисунок Hydrogenix: вид сбоку с размерами, линии прорисовываются при загрузке (масштаб 2 px = 1 мм) */
 function drawingSVG(){
-  return `<svg class="draw" viewBox="0 0 560 360" role="img" aria-label="TazaSu: вид сбоку" style="--el:${el()}">
+  return `<svg class="draw" viewBox="0 0 560 360" role="img" aria-label="Hydrogenix: робот-носитель капсул, вид сбоку" style="--el:${el()}">
     <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
-    <g class="ln water"><path d="M20 268 C60 260 90 276 130 268 S200 260 240 268 310 276 350 268 420 260 460 268 520 276 545 268"/></g>
+    <g class="ln water"><path d="M20 290H262c4 0 6 12 18 12s14-12 18-12H545"/></g>
     <g class="ln hull">
-      <rect x="92" y="244" width="356" height="46" rx="23"/>
-      <path d="M92 228h356M110 228v-118M190 228v-118M110 160h80M110 120h80"/>
-      <rect x="96" y="96" width="196" height="14" rx="2"/><path d="M102 103h184" class="thin"/>
-      <rect x="118" y="132" width="64" height="26" rx="3"/>
-      <path d="M300 228 400 168 M318 236 418 176 M300 228l18 8 M400 168l18 8"/>
-      <path d="M226 228v-58h-6" class="thin"/>
-      <rect x="282" y="160" width="0" height="0"/>
-      <rect x="412" y="226" width="40" height="44" rx="3"/>
-      <circle cx="232" cy="252" r="40"/><circle cx="232" cy="252" r="9"/>
-      <path d="M232 212v80M192 252h80M204 224l56 56M260 224l-56 56" class="thin"/>
-      <path d="M214 92v-16h10v16" />
+      <path d="M110 258V150h340v108H314M246 258H110"/>
+      <rect x="106" y="142" width="348" height="8" rx="2"/>
+      <path d="M208 128h144M208 128l38 130M352 128l-38 130"/>
+      <path d="M246 260l16 26" />
+      <circle cx="262" cy="232" r="11"/><circle cx="292" cy="214" r="11"/><circle cx="270" cy="194" r="11"/><circle cx="304" cy="176" r="11"/>
+      <circle cx="281" cy="281" r="8"/>
+      <circle cx="220" cy="225" r="65"/><circle cx="220" cy="225" r="40" class="thin"/><circle cx="220" cy="225" r="6"/>
+      <rect x="128" y="168" width="104" height="10" rx="2"/>
+      <rect x="150" y="196" width="46" height="44" rx="3"/><path d="M196 206h20M216 206l30 52" class="thin"/>
+      <rect x="360" y="226" width="80" height="26" rx="3"/>
+      <path d="M400 258v14"/><circle cx="400" cy="278" r="12"/>
+      <path d="M428 142v-10h8v10M440 142v-8" class="thin"/>
     </g>
     <g class="ln dim">
-      <path d="M92 318h356" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M92 300v26M448 300v26" class="thin"/>
-      <path d="M512 290V96" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M300 96h220M460 290h60" class="thin"/>
-      <path d="M330 228a40 40 0 0 0-6-22" class="thin"/>
+      <path d="M110 328h340" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M110 300v36M450 300v36" class="thin"/>
+      <path d="M506 290V128" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M352 128h162M460 290h54" class="thin"/>
     </g>
     <g class="lbl mono">
-      <text x="270" y="342" text-anchor="middle">890 мм</text>
-      <text x="526" y="196" transform="rotate(90 526 196)" text-anchor="middle">355</text>
-      <text x="338" y="214">35°</text>
-      <text x="232" y="306" text-anchor="middle">⌀180</text>
-      <text x="96" y="88">SOLAR 20W</text>
-      <text x="150" y="150" text-anchor="middle">ESP32</text>
-      <text x="432" y="252" text-anchor="middle" class="sm">pH·EC</text>
+      <text x="280" y="350" text-anchor="middle">170 мм</text>
+      <text x="520" y="209" transform="rotate(90 520 209)" text-anchor="middle">81</text>
+      <text x="220" y="316" text-anchor="middle">⌀65</text>
+      <text x="280" y="120" text-anchor="middle">≈ 14 КАПСУЛ</text>
+      <text x="180" y="164" text-anchor="middle">ESP32</text>
+      <text x="173" y="222" text-anchor="middle" class="sm">SG90</text>
+      <text x="400" y="243" text-anchor="middle" class="sm">2×18650</text>
+      <text x="330" y="306" class="sm">ЛУНКА</text>
     </g>
-    <g class="stamp mono"><rect x="20" y="20" width="148" height="44"/><path d="M20 38h148M98 20v18"/><text x="26" y="33">TAZASU</text><text x="104" y="33">v1.2</text><text x="26" y="55">EightTeens · 1:10</text></g>
+    <g class="stamp mono"><rect x="20" y="20" width="148" height="44"/><path d="M20 38h148M98 20v18"/><text x="26" y="33">HYDROGENIX</text><text x="104" y="33">v1</text><text x="26" y="55">EightTeens · 2:1</text></g>
   </svg>`;
 }
 
@@ -307,7 +323,7 @@ function heroHtml(){
         <p class="mono hero-k"><span>${esc(D.brand.name)}</span><span>${esc(t(D.hero.eyebrow))}</span><span>${esc(t(D.brand.city))}</span></p>
         <h1>${title}</h1>
         <p class="lead">${esc(t(D.hero.lead))}</p>
-        <div class="cta"><a class="btn btn-sun" href="#project">${esc(t(UI.heroCta))} <span aria-hidden="true">→</span></a><a class="btn btn-line" href="#tazasu">${esc(t(UI.playGame))}</a></div>
+        <div class="cta"><a class="btn btn-sun" href="#project">${esc(t(UI.heroCta))} <span aria-hidden="true">→</span></a><a class="btn btn-line" href="#game">${esc(t(UI.playGame))}</a></div>
       </div>
       <div class="hero-art">${D.hero.bg ? `<img class="hero-photo" src="${esc(D.hero.bg)}" alt="">` : drawingSVG()}</div>
     </div>
@@ -356,9 +372,9 @@ function projectHtml(){
 const winBar = (path) => `<div class="win-bar"><i></i><i></i><i></i><span class="mono">eightteens / ${esc(path)}</span></div>`;
 function gameHtml(){
   const G = D.game; if(!G || !G.url) return "";
-  return `<section class="band deep" id="tazasu"><div class="wrap">
-    ${secHead("tazasu", t(G.title), esc(t(G.lead)) + (isLoc(G.note) && G.note[S.lang] ? ` <span class="small">${esc(G.note[S.lang])}</span>` : ""))}
-    <div class="win" data-cursor="play">${winBar("tazasu-game")}<div class="win-body game-frame"><iframe src="${esc(G.url)}" title="${esc(t(G.title))}" loading="lazy"></iframe></div></div>
+  return `<section class="band deep" id="game"><div class="wrap">
+    ${secHead("game", t(G.title), esc(t(G.lead)) + (isLoc(G.note) && G.note[S.lang] ? ` <span class="small">${esc(G.note[S.lang])}</span>` : ""))}
+    <div class="win" data-cursor="play">${winBar("hydrogenix-game")}<div class="win-body game-frame"><iframe src="${esc(G.url)}" title="${esc(t(G.title))}" loading="lazy"></iframe></div></div>
     ${G.robotUrl ? `<div class="big-cta"><a class="btn btn-sun btn-xl" href="${esc(G.robotUrl)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>${esc(t(G.cta))} <span aria-hidden="true">→</span></a></div>` : ""}
   </div></section>`;
 }
@@ -475,7 +491,7 @@ function contactHtml(){
 }
 
 function tickerHtml(){
-  const words = [D.brand.name, "BIOGLOW 2026–27", "TazaSu", t(D.brand.city), "FIRST LEGO League", "Route Studio", "Segiz"].filter(Boolean);
+  const words = [D.brand.name, "BIOGLOW 2026–27", "Hydrogenix", t(D.brand.city), "FIRST LEGO League", "Route Studio", "Segiz"].filter(Boolean);
   const row = words.map(w => `<span>${esc(w)}</span><i aria-hidden="true">✦</i>`).join("");
   return `<div class="ticker-wrap" aria-hidden="true"><div class="ticker"><div class="ticker-in">${row}${row}${row}${row}</div></div></div>`;
 }
@@ -867,12 +883,12 @@ function editorBody(){
       <div class="ecard"><div class="hd"><b>Инновационный проект</b></div>${inp("Название проекта","project.name")}${inp("Описание","project.lead",{area:true})}</div>
       ${D.project.parts.map((p,i) => listCard("project.parts", lt(p.title), i, D.project.parts.length, `<label class="f">Иконка<select data-path="project.parts.${i}.icon">${Object.keys(PART_ICONS).map(k => `<option ${k === p.icon ? "selected" : ""}>${k}</option>`).join("")}</select></label>${inp("Заголовок","project.parts."+i+".title")}${inp("Текст","project.parts."+i+".text",{area:true})}`)).join("")}
       ${addBtn("project.parts","Карточка проекта")}
-      <div class="ecard"><div class="hd"><b>Оригинал документации TazaSu</b></div>${fileField("PDF без водяного знака (видит только команда)","project.docOriginal","private","application/pdf")}<p class="small">На странице робота у вошедшей команды появится кнопка «Скачать оригинал». Все остальные видят только копию с водяным знаком.</p></div>
+      <div class="ecard"><div class="hd"><b>Оригинал документации Hydrogenix</b></div>${fileField("PDF без водяного знака (видит только команда)","project.docOriginal","private","application/pdf")}<p class="small">На странице робота у вошедшей команды появится кнопка «Скачать оригинал». Все остальные видят только копию с водяным знаком.</p></div>
       <div class="ecard"><div class="hd"><b>Цифры проекта</b></div>
         ${(D.project.facts || []).map((f,i) => listCard("project.facts", lt(f.value), i, D.project.facts.length, `<div class="two">${inp("Число","project.facts."+i+".value")}${inp("Подпись","project.facts."+i+".label")}</div>`)).join("")}${addBtn("project.facts","Цифра")}</div>
       <div class="ecard"><div class="hd"><b>Раздел Route Studio</b></div>${inp("Заголовок","studio.title")}${inp("Описание","studio.lead",{area:true})}${inp("Адрес приложения","studio.url")}
         ${(D.studio.features || []).map((f,i) => listCard("studio.features", lt(f.t), i, D.studio.features.length, inp("Функция","studio.features."+i+".t") + inp("Описание","studio.features."+i+".d"))).join("")}${addBtn("studio.features","Функция")}</div>
-      <div class="ecard"><div class="hd"><b>Раздел «Игра» и страница робота</b></div>${inp("Заголовок","game.title")}${inp("Описание","game.lead",{area:true})}${inp("Текст кнопки","game.cta")}${inp("Примечание (например, что игра на русском)","game.note")}${inp("Адрес игры","game.url")}${inp("Адрес страницы робота","game.robotUrl")}<p class="small">Файлы лежат в папке tazasu/. Пустой адрес игры — раздел скрыт.</p></div>
+      <div class="ecard"><div class="hd"><b>Раздел «Игра» и страница робота</b></div>${inp("Заголовок","game.title")}${inp("Описание","game.lead",{area:true})}${inp("Текст кнопки","game.cta")}${inp("Примечание (например, что игра на русском)","game.note")}${inp("Адрес игры","game.url")}${inp("Адрес страницы робота","game.robotUrl")}<p class="small">Файлы лежат в папке hydrogenix/. Пустой адрес игры — раздел скрыт.</p></div>
       <div class="ecard"><div class="hd"><b>Этапы работы (кирпичики)</b></div>${inp("Заголовок блока","project.rubricTitle")}
         ${D.project.rubric.map((r,i) => listCard("project.rubric", lt(r.title), i, D.project.rubric.length, inp("Заголовок","project.rubric."+i+".title") + inp("Текст","project.rubric."+i+".text",{area:true}))).join("")}${addBtn("project.rubric","Этап")}</div>
       <div class="ecard"><div class="hd"><b>Робот</b></div>${inp("Имя робота","robot.name")}${inp("Описание","robot.lead",{area:true})}
