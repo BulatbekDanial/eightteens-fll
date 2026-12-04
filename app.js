@@ -181,6 +181,8 @@ function mergeDefaults(c){
       else dst[k] = src[k];
     });
   })(out, c);
+  // расписание и наши выходы, заданные в content.js, не теряются, если в сохранённых данных их ещё нет
+  (out.season.events || []).forEach(e => { const d = (DEFAULT.season.events || []).find(x => x.id && x.id === e.id); if(!d) return; if(!(e.schedule && e.schedule.url) && d.schedule) e.schedule = d.schedule; if(!e.mine && d.mine) e.mine = d.mine; });
   return out;
 }
 

@@ -18,6 +18,8 @@ const UI = {
   none: loc("The organizers have not published the schedule yet. It will appear here as soon as we get it.","Организаторы ещё не опубликовали расписание. Оно появится здесь, как только мы его получим.","Ұйымдастырушылар кестені әлі жарияламады. Алған бойда осында шығады."),
   open: loc("Open full screen","Открыть на весь экран","Толық экранда ашу"),
   others: loc("Other stages","Другие этапы","Басқа кезеңдер"),
+  mine: loc("Our schedule","Наши выходы","Біздің шығуларымыз"), pit: loc("Pit","Пит","Пит"), team: loc("in the schedule as","в расписании как","кестеде"),
+  nowSlot: loc("now","сейчас","қазір"), nextSlot: loc("next","следующий","келесі"),
   notFound: loc("Stage not found.","Этап не найден.","Кезең табылмады."),
   up: "Загрузить PDF расписания", replace: "Заменить PDF", remove: "Убрать расписание",
   upNote: "Видно только команде. PDF до 20 МБ, появится у всех сразу после загрузки.",
@@ -74,6 +76,7 @@ function paint(){
       <header class="sh rv"><div class="sh-l"><span class="sh-n mono">PDF</span><span class="sh-k mono">${esc(t(UI.sched))}</span><h2>${esc(t(UI.sched))}</h2></div><p class="sh-r">${esc(t(UI.schedLead))}</p></header>
       ${ET.admin() ? `<div class="adm-box rv"><div><b>${sch ? UI.replace : UI.up}</b><p class="small">${UI.upNote}</p>${P.msg ? `<p class="small adm-msg">${esc(P.msg)}</p>` : ""}</div>
         <span class="adm-actions"><span class="btn btn-sun filebtn">${P.busy ? UI.uploading : (sch ? UI.replace : UI.up)}<input type="file" accept="application/pdf" data-ev-upload ${P.busy ? "disabled" : ""}></span>${sch ? `<button class="btn btn-ghost" data-ev-remove>${UI.remove}</button>` : ""}</span></div>` : ""}
+      ${mineHtml(ev)}
       ${sch ? `<div class="pdfbox rv"><div class="pdfbar"><span class="mono">${esc(sch.name || "schedule.pdf")}</span><a class="btn btn-ghost btn-sm" href="${esc(sch.view || sch.url)}" target="_blank" rel="noopener">${esc(t(UI.open))} ↗</a></div><iframe src="${esc(sch.url)}" title="${esc(t(UI.sched))}" loading="lazy" allow="fullscreen"></iframe></div>`
         : `<div class="empty-card rv"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="6" width="28" height="36" rx="4"/><path d="M17 17h14M17 24h14M17 31h8"/></svg><p>${esc(t(UI.none))}</p></div>`}
       <h3 class="ev-others-h">${esc(t(UI.others))}</h3>
@@ -83,6 +86,23 @@ function paint(){
   ${ET.footer()}`;
   ET.painted();
   if(ev && phase === "soon" && !ev.approx){ tick(ev); timer = setInterval(() => tick(ev), 1000); }
+  else if(ev && ev.mine && phase === "now") timer = setInterval(paint, 60000);
+}
+
+// наши выходы на этапе: текущий подсвечивается, следующий помечен
+function mineHtml(ev){
+  const M = ev && ev.mine; if(!M || !M.items || !M.items.length) return "";
+  const at = (d, h) => new Date(d + "T" + h + ":00+05:00").getTime(), now = Date.now();
+  let next = -1;
+  const rows = M.items.map((it, k) => {
+    const a = at(it.date, it.from), b = it.to ? at(it.date, it.to) : a + 30 * 60000;
+    const st = now >= a && now < b ? "now" : now < a ? "later" : "done";
+    if(st === "later" && next < 0) next = k;
+    return { it, st };
+  });
+  const day = d => new Date(d + "T12:00:00+05:00").toLocaleDateString(S.lang === "kk" ? "kk-KZ" : S.lang === "en" ? "en-GB" : "ru-RU", { day: "numeric", month: "short", timeZone: "Asia/Aqtau" });
+  return `<div class="mine rv"><div class="mine-h"><b>${esc(t(UI.mine))}</b>${M.pit ? `<span class="mono">${esc(t(UI.pit))} №${esc(M.pit)}</span>` : ""}${M.team ? `<span class="muted">${esc(t(UI.team))} «${esc(M.team)}»</span>` : ""}</div>
+    <ol>${rows.map(({ it, st }, k) => `<li class="ms-${st}${k === next ? " ms-next" : ""}"><span class="mono ms-d">${esc(day(it.date))}</span><span class="mono ms-t">${esc(it.from)}${it.to ? "–" + esc(it.to) : ""}</span><b>${esc(t(it.what))}</b><span class="ms-w">${esc(t(it.where))}</span>${st === "now" ? `<em>${esc(t(UI.nowSlot))}</em>` : k === next ? `<em>${esc(t(UI.nextSlot))}</em>` : ""}</li>`).join("")}</ol></div>`;
 }
 
 async function setSchedule(file){

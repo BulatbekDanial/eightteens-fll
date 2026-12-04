@@ -136,7 +136,17 @@ window.SITE_DEFAULT = {
     note: { en: "Dates are local (Aktau, UTC+5).", ru: "Даты по местному времени (Актау, UTC+5).", kk: "Күндер жергілікті уақыт бойынша (Ақтау, UTC+5)." },
     events: [
       { id: "scrimmage", date: "2026-10-16", end: "", time: "10:00", name: { en: "Mangystau Scrimmage", ru: "Скримидж Мангистау", kk: "Маңғыстау скримиджі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" }, schedule: null },
-      { id: "regional", date: "2026-12-05", end: "2026-12-06", time: "09:00", name: { en: "Mangystau Regional", ru: "Региональный этап Мангистау", kk: "Маңғыстау облыстық кезеңі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" }, schedule: null },
+      { id: "regional", date: "2026-12-05", end: "2026-12-06", time: "09:00", name: { en: "Mangystau Regional", ru: "Региональный этап Мангистау", kk: "Маңғыстау облыстық кезеңі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" }, schedule: { url: "docs/mangystau-regional-2026.pdf", name: "Mangystau FIRST Regional 2026 — расписание.pdf" },
+        mine: { pit: "6", team: "8Teens", items: [
+          { date: "2026-12-05", from: "09:00", to: "10:00", what: { en: "Registration and pit setup · pit 6", ru: "Регистрация и подготовка пита · пит №6", kk: "Тіркеу және питті дайындау · №6 пит" }, where: { en: "", ru: "", kk: "" } },
+          { date: "2026-12-05", from: "10:00", to: "11:00", what: { en: "Opening ceremony", ru: "Открытие", kk: "Ашылу салтанаты" }, where: { en: "", ru: "", kk: "" } },
+          { date: "2026-12-05", from: "11:20", to: "11:30", what: { en: "Practice match", ru: "Тренировочный матч", kk: "Дайындық матчы" }, where: { en: "Table 3", ru: "Поле 3", kk: "3-алаң" } },
+          { date: "2026-12-05", from: "14:10", to: "14:20", what: { en: "Official match 1", ru: "1-й официальный матч", kk: "1-ресми матч" }, where: { en: "Table 4", ru: "Поле 4", kk: "4-алаң" } },
+          { date: "2026-12-05", from: "16:00", to: "16:40", what: { en: "Judging: innovation project", ru: "Судейство: защита проекта", kk: "Төрешілер: жоба қорғау" }, where: { en: "Room 2", ru: "Комната 2", kk: "2-бөлме" } },
+          { date: "2026-12-06", from: "11:50", to: "12:00", what: { en: "Official match 2", ru: "2-й официальный матч", kk: "2-ресми матч" }, where: { en: "Table 2", ru: "Поле 2", kk: "2-алаң" } },
+          { date: "2026-12-06", from: "14:40", to: "14:50", what: { en: "Official match 3", ru: "3-й официальный матч", kk: "3-ресми матч" }, where: { en: "Table 1", ru: "Поле 1", kk: "1-алаң" } },
+          { date: "2026-12-06", from: "17:00", to: "", what: { en: "Awards and closing ceremony", ru: "Награждение и закрытие", kk: "Марапаттау және жабылу" }, where: { en: "", ru: "", kk: "" } }
+        ] } },
       { id: "batys", date: "2027-01-16", end: "2027-01-17", time: "09:00", name: { en: "Batys Qualifier", ru: "Квалификация Batys", kk: "Batys іріктеуі" }, place: { en: "Aktobe", ru: "Актобе", kk: "Ақтөбе" }, result: { en: "", ru: "", kk: "" }, schedule: null },
       { id: "national", date: "2027-02-01", end: "", time: "09:00", approx: true, name: { en: "National Championship", ru: "Республиканский этап", kk: "Республикалық кезең" }, place: { en: "Astana", ru: "Астана", kk: "Астана" }, result: { en: "", ru: "", kk: "" }, schedule: null }
     ]

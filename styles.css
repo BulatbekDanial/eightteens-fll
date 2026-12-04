@@ -725,3 +725,18 @@ html.vt-theme::view-transition-new(root){z-index:2}
   html.rv-on .rv{opacity:1;translate:none}
   .sh::after{scale:1 1!important}html.rv-on .sh .sh-n{scale:1}
 }
+
+/* наши выходы на этапе */
+.mine{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:18px 20px;margin-bottom:22px}
+.mine-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:10px}
+.mine-h b{font-family:var(--display);font-size:20px}
+.mine-h .mono{padding:3px 9px;border-radius:7px;background:var(--sun);color:#1b1400;font-size:13px}
+.mine ol{list-style:none;margin:0;padding:0}
+.mine li{display:grid;grid-template-columns:70px 110px minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);border-radius:8px}
+.mine .ms-d,.mine .ms-w{color:var(--muted);font-size:14px}
+.mine .ms-done{opacity:.5}
+.mine .ms-now{background:rgb(255 201 40 / .18)}
+.mine .ms-next{background:rgb(45 212 191 / .12)}
+.mine em{font-style:normal;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:var(--sun);color:#1b1400}
+.mine .ms-t{white-space:nowrap}
+@media (max-width:640px){.mine{padding:14px}.mine li{display:flex;flex-wrap:wrap;gap:2px 10px;padding:10px 6px}.mine li b{flex-basis:100%}}
