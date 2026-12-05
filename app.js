@@ -158,22 +158,8 @@ async function loadRemote(){
   }catch{}
 }
 // fills keys that were added to the template later, so old saved content keeps working
-// проект сменился (TazaSu → Hydrogenix → Aquajenix): старые сохранённые тексты проекта не должны перекрывать новые
-function migrate(c){
-  if(!c || !c.project || !/^(tazasu|hydrogenix)$/i.test(String(c.project.name || "").trim())) return c;
-  c = structuredClone(c);
-  delete c.project; delete c.game; delete c.tips; delete c.gallery;
-  if(c.hero){ delete c.hero.title; delete c.hero.lead; }
-  if(c.about) delete c.about.items;
-  if(c.robot){ delete c.robot.lead; delete c.robot.specs; if(!c.robot.photo) delete c.robot.photo; }
-  if(c.shop && Array.isArray(c.shop.products)){
-    const neu = DEFAULT.shop.products.find(p => p.id === "aquajenix-3d");
-    c.shop.products = c.shop.products.map(p => p && (p.id === "tazasu-3d" || p.id === "hydrogenix-3d") ? Object.assign(structuredClone(neu), { price: p.price }) : p);
-  }
-  return c;
-}
 function mergeDefaults(c){
-  c = migrate(c);
+  c = window.SITE_MIGRATE(c);
   const out = structuredClone(DEFAULT);
   (function walk(dst, src){
     Object.keys(src || {}).forEach(k => {
@@ -181,8 +167,7 @@ function mergeDefaults(c){
       else dst[k] = src[k];
     });
   })(out, c);
-  // расписание и наши выходы, заданные в content.js, не теряются, если в сохранённых данных их ещё нет
-  (out.season.events || []).forEach(e => { const d = (DEFAULT.season.events || []).find(x => x.id && x.id === e.id); if(!d) return; if(!(e.schedule && e.schedule.url) && d.schedule) e.schedule = d.schedule; if(!e.mine && d.mine) e.mine = d.mine; });
+  window.SITE_AFTER_MERGE(out);
   return out;
 }
 

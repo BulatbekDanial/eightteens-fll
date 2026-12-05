@@ -211,3 +211,31 @@ window.SITE_DEFAULT = {
     line2: { en: "NIS Aktau, Mangystau region, Kazakhstan", ru: "НИШ Актау, Мангистауская область, Казахстан", kk: "НЗМ Ақтау, Маңғыстау облысы, Қазақстан" }
   }
 };
+
+// проект сменился (TazaSu → Hydrogenix → Aquajenix): старые сохранённые тексты проекта не должны перекрывать новые
+window.SITE_MIGRATE = function(c){
+  if(!c || !c.project || !/^(tazasu|hydrogenix)$/i.test(String(c.project.name || "").trim())) return c;
+  c = structuredClone(c);
+  delete c.project; delete c.game; delete c.tips; delete c.gallery;
+  if(c.hero){ delete c.hero.title; delete c.hero.lead; }
+  if(c.about) delete c.about.items;
+  if(c.robot){ delete c.robot.lead; delete c.robot.specs; if(!c.robot.photo) delete c.robot.photo; }
+  if(c.shop && Array.isArray(c.shop.products)){
+    const neu = window.SITE_DEFAULT.shop.products.find(p => p.id === "aquajenix-3d");
+    c.shop.products = c.shop.products.map(p => p && (p.id === "tazasu-3d" || p.id === "hydrogenix-3d") ? Object.assign(structuredClone(neu), { price: p.price }) : p);
+  }
+  return c;
+};
+
+// расписание и наши выходы этапов, заданные здесь, не теряются, если в сохранённых через редактор данных их ещё нет
+window.SITE_AFTER_MERGE = function(out){
+  const defs = (window.SITE_DEFAULT.season && window.SITE_DEFAULT.season.events) || [];
+  ((out.season && out.season.events) || []).forEach((e, i) => {
+    const d = defs.find(x => x.id && x.id === e.id) || (!e.id && defs[i] && defs[i].date === e.date ? defs[i] : null);
+    if(!d) return;
+    if(!e.id) e.id = d.id;
+    if(!(e.schedule && e.schedule.url) && d.schedule) e.schedule = d.schedule;
+    if(!e.mine && d.mine) e.mine = d.mine;
+  });
+  return out;
+};

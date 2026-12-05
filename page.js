@@ -21,6 +21,7 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function ruPlural(n,a,b,c){ const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; }
 
 function mergeDefaults(c){
+  c = window.SITE_MIGRATE(c);
   const out = structuredClone(DEFAULT);
   (function walk(dst, src){
     Object.keys(src || {}).forEach(k => {
@@ -28,7 +29,7 @@ function mergeDefaults(c){
       else dst[k] = src[k];
     });
   })(out, c);
-  return out;
+  return window.SITE_AFTER_MERGE(out);
 }
 let D = structuredClone(DEFAULT);
 async function load(){
