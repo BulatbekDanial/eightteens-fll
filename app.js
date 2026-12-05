@@ -364,7 +364,7 @@ function gameHtml(){
   const G = D.game; if(!G || !G.url) return "";
   return `<section class="band deep" id="game"><div class="wrap">
     ${secHead("game", t(G.title), esc(t(G.lead)) + (isLoc(G.note) && G.note[S.lang] ? ` <span class="small">${esc(G.note[S.lang])}</span>` : ""))}
-    <div class="win" data-cursor="play">${winBar("hydrogenix-game")}<div class="win-body game-frame"><iframe src="${esc(G.url)}" title="${esc(t(G.title))}" loading="lazy"></iframe></div></div>
+    <div class="win" data-cursor="play">${winBar("aquajenix-game")}<div class="win-body game-frame"><iframe src="${esc(G.url)}" title="${esc(t(G.title))}" loading="lazy"></iframe></div></div>
     ${G.robotUrl ? `<div class="big-cta"><a class="btn btn-sun btn-xl" href="${esc(G.robotUrl)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>${esc(t(G.cta))} <span aria-hidden="true">→</span></a></div>` : ""}
   </div></section>`;
 }

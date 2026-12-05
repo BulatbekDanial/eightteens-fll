@@ -134,12 +134,13 @@ window.SITE_DEFAULT = {
     events: [
       { id: "scrimmage", date: "2026-10-16", end: "", time: "10:00", name: { en: "Mangystau Scrimmage", ru: "Скримидж Мангистау", kk: "Маңғыстау скримиджі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" }, schedule: null },
       { id: "regional", date: "2026-12-05", end: "2026-12-06", time: "09:00", name: { en: "Mangystau Regional", ru: "Региональный этап Мангистау", kk: "Маңғыстау облыстық кезеңі" }, place: { en: "Aktau", ru: "Актау", kk: "Ақтау" }, result: { en: "", ru: "", kk: "" }, schedule: { url: "docs/mangystau-regional-2026.pdf", name: "Mangystau FIRST Regional 2026 — расписание.pdf" },
+        photos: [{ src: "images/regional-2026-opening.jpg", caption: { en: "Opening ceremony", ru: "Открытие этапа", kk: "Ашылу салтанаты" } }, { src: "images/aquajenix-product.jpg", caption: { en: "Our product: dried Hydrogenix gel in portions", ru: "Наш продукт: высушенный гель Hydrogenix в порциях", kk: "Біздің өнім: порциядағы кептірілген Hydrogenix гелі" } }],
         mine: { pit: "6", team: "8Teens", items: [
           { date: "2026-12-05", from: "09:00", to: "10:00", what: { en: "Registration and pit setup · pit 6", ru: "Регистрация и подготовка пита · пит №6", kk: "Тіркеу және питті дайындау · №6 пит" }, where: { en: "", ru: "", kk: "" } },
           { date: "2026-12-05", from: "10:00", to: "11:00", what: { en: "Opening ceremony", ru: "Открытие", kk: "Ашылу салтанаты" }, where: { en: "", ru: "", kk: "" } },
           { date: "2026-12-05", from: "11:20", to: "11:30", what: { en: "Practice match", ru: "Тренировочный матч", kk: "Дайындық матчы" }, where: { en: "Table 3", ru: "Поле 3", kk: "3-алаң" } },
           { date: "2026-12-05", from: "14:10", to: "14:20", what: { en: "Official match 1", ru: "1-й официальный матч", kk: "1-ресми матч" }, where: { en: "Table 4", ru: "Поле 4", kk: "4-алаң" } },
-          { date: "2026-12-05", from: "16:00", to: "16:40", what: { en: "Judging: innovation project", ru: "Судейство: защита проекта", kk: "Төрешілер: жоба қорғау" }, where: { en: "Room 2", ru: "Комната 2", kk: "2-бөлме" } },
+          { date: "2026-12-05", from: "16:00", to: "16:40", what: { en: "Judging: innovation project", ru: "Судейство: защита проекта", kk: "Төрешілер: жоба қорғау" }, where: { en: "Room 2 · classroom 218", ru: "Комната 2 · каб. 218", kk: "2-бөлме · 218 каб." } },
           { date: "2026-12-06", from: "11:50", to: "12:00", what: { en: "Official match 2", ru: "2-й официальный матч", kk: "2-ресми матч" }, where: { en: "Table 2", ru: "Поле 2", kk: "2-алаң" } },
           { date: "2026-12-06", from: "14:40", to: "14:50", what: { en: "Official match 3", ru: "3-й официальный матч", kk: "3-ресми матч" }, where: { en: "Table 1", ru: "Поле 1", kk: "1-алаң" } },
           { date: "2026-12-06", from: "17:00", to: "", what: { en: "Awards and closing ceremony", ru: "Награждение и закрытие", kk: "Марапаттау және жабылу" }, where: { en: "", ru: "", kk: "" } }
@@ -180,6 +181,8 @@ window.SITE_DEFAULT = {
     { src: "images/robot-attach-2.jpg", caption: { en: "The gripper and the side probe on the BIOGLOW field", ru: "Захват и боковая ось-щуп на поле BIOGLOW", kk: "Ұстағыш пен бүйірлік ось BIOGLOW алаңында" } },
     { src: "images/robot-bottom.jpg", caption: { en: "Bottom view: drive and attachment gears", ru: "Вид снизу: привод и механизмы насадок", kk: "Астынан көрінісі: жетек және қондырғы механизмдері" } },
     { src: "images/robot-side.jpg", caption: { en: "Side view", ru: "Вид сбоку", kk: "Бүйірінен көрінісі" } },
+    { src: "images/regional-2026-opening.jpg", caption: { en: "Opening of Mangystau FIRST Regional 2026, School No. 35", ru: "Открытие Mangystau FIRST Regional 2026, школа № 35", kk: "Mangystau FIRST Regional 2026 ашылуы, № 35 мектеп" } },
+    { src: "images/aquajenix-product.jpg", caption: { en: "Our product: dried Hydrogenix gel packed in portions", ru: "Наш продукт: высушенный гель Hydrogenix в порциях", kk: "Біздің өнім: порцияларға бөлінген кептірілген Hydrogenix гелі" } },
     { src: "images/aquajenix-3d.jpg", caption: { en: "Aquajenix robot, 3D model", ru: "Робот Aquajenix, 3D-модель", kk: "Aquajenix роботы, 3D-модель" } },
     { src: "images/hydrogenix-gel.jpg", caption: { en: "Hydrogenix gel (photo from the original research by K. Zhapparov and N. Zhetpisbay)", ru: "Гель Hydrogenix (фото из исследования Қ. Жаппарова и Н. Жетпісбая)", kk: "Hydrogenix гелі (Қ. Жаппаров пен Н. Жетпісбайдың зерттеуінен фото)" } },
     { src: "", caption: { en: "Mangystau Scrimmage", ru: "Скримидж Мангистау", kk: "Маңғыстау скримиджі" } }
@@ -236,6 +239,7 @@ window.SITE_AFTER_MERGE = function(out){
     if(!e.id) e.id = d.id;
     if(!(e.schedule && e.schedule.url) && d.schedule) e.schedule = d.schedule;
     if(!e.mine && d.mine) e.mine = d.mine;
+    if(!(e.photos && e.photos.length) && d.photos) e.photos = d.photos;
   });
   return out;
 };

@@ -21,11 +21,23 @@ const UI = {
   mine: loc("Our schedule","Наши выходы","Біздің шығуларымыз"), pit: loc("Pit","Пит","Пит"), team: loc("in the schedule as","в расписании как","кестеде"),
   nowSlot: loc("now","сейчас","қазір"), nextSlot: loc("next","следующий","келесі"),
   notFound: loc("Stage not found.","Этап не найден.","Кезең табылмады."),
+  all: loc("All teams","Все команды","Барлық командалар"),
+  allLead: loc("Pits, Robot Game matches and Innovation Project pitch rooms for every FLL Challenge team. Our team is first.","Питы, матчи Robot Game и комнаты защиты проекта для всех команд FLL Challenge. Наша команда — первой.","Барлық FLL Challenge командаларының питтері, Robot Game матчтары және жоба қорғау бөлмелері. Біздің команда — бірінші."),
+  vTeams: loc("Teams","Команды","Командалар"), vMatches: loc("Matches","Матчи","Матчтар"), vPitch: loc("Project pitch","Защита проекта","Жоба қорғау"),
+  find: loc("Find a team","Найти команду","Команданы табу"),
+  team: loc("in the schedule as","в расписании как","кестеде"), teamCol: loc("Team","Команда","Команда"),
+  practice: loc("Practice","Тренировочный","Дайындық"), m1: loc("Match 1","Матч 1","1-матч"), m2: loc("Match 2","Матч 2","2-матч"), m3: loc("Match 3","Матч 3","3-матч"),
+  roundFull: { practice: loc("Practice match · day 1","Тренировочный матч · 1-й день","Дайындық матчы · 1-күн"), m1: loc("Official match 1 · day 1","1-й официальный матч · 1-й день","1-ресми матч · 1-күн"), m2: loc("Official match 2 · day 2","2-й официальный матч · 2-й день","2-ресми матч · 2-күн"), m3: loc("Official match 3 · day 2","3-й официальный матч · 2-й день","3-ресми матч · 2-күн") },
+  pitchCol: loc("Pitch","Защита","Қорғау"), time: loc("Time","Время","Уақыт"),
+  table: loc("Table","Поле","Алаң"), tableS: loc("T","П","А"), room: loc("Room","Комната","Бөлме"), cab: loc("room","каб.","каб."),
+  lunch: loc("Lunch 13:00–14:00","Обед 13:00–14:00","Түскі ас 13:00–14:00"),
+  pitchNote: loc("Pitch rooms are classrooms of School No. 35: Room 1 — 219, Room 2 — 218, Room 3 — 217, Room 4 — 216, Room 5 — 215, Room 6 — 214. Session — 40 minutes, day 1.","Комнаты защиты — кабинеты школы № 35: Room 1 — 219, Room 2 — 218, Room 3 — 217, Room 4 — 216, Room 5 — 215, Room 6 — 214. Сессия — 40 минут, 1-й день.","Қорғау бөлмелері — № 35 мектептің кабинеттері: Room 1 — 219, Room 2 — 218, Room 3 — 217, Room 4 — 216, Room 5 — 215, Room 6 — 214. Сессия — 40 минут, 1-күн."),
+  nothing: loc("No team found.","Команда не найдена.","Команда табылмады."),
   up: "Загрузить PDF расписания", replace: "Заменить PDF", remove: "Убрать расписание",
   upNote: "Видно только команде. PDF до 20 МБ, появится у всех сразу после загрузки.",
   uploading: "Загружаем и публикуем…", uploaded: "Готово, расписание опубликовано.", fail: "Не получилось: ", demo: " (превью: сохранено только в этом браузере)"
 };
-const P = { msg: "", busy: false };
+const P = { msg: "", busy: false, view: "teams", round: "", q: "" };
 let timer = 0;
 
 function current(){
@@ -79,6 +91,8 @@ function paint(){
       ${mineHtml(ev)}
       ${sch ? `<div class="pdfbox rv"><div class="pdfbar"><span class="mono">${esc(sch.name || "schedule.pdf")}</span><a class="btn btn-ghost btn-sm" href="${esc(sch.view || sch.url)}" target="_blank" rel="noopener">${esc(t(UI.open))} ↗</a></div><iframe src="${esc(sch.url)}" title="${esc(t(UI.sched))}" loading="lazy" allow="fullscreen"></iframe></div>`
         : `<div class="empty-card rv"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="6" width="28" height="36" rx="4"/><path d="M17 17h14M17 24h14M17 31h8"/></svg><p>${esc(t(UI.none))}</p></div>`}
+      ${allHtml(ev)}
+      ${ev.photos && ev.photos.length ? `<div class="ev-photos">${ev.photos.map(ph => `<figure class="rv"><img src="${esc(ph.src)}" alt="${esc(t(ph.caption))}" loading="lazy" decoding="async"><figcaption>${esc(t(ph.caption))}</figcaption></figure>`).join("")}</div>` : ""}
       <h3 class="ev-others-h">${esc(t(UI.others))}</h3>
       <div class="ev-others">${evs.map((e, k) => k === i ? "" : `<a class="tl-card rv" href="event.html?id=${encodeURIComponent(ET.eventId(e, k))}"><span class="mono">${esc(ET.fmtDate(e))}</span><b>${esc(t(e.name))}</b><span class="muted">${esc(t(e.place))}</span></a>`).join("")}</div>
     </div></section>`}
@@ -86,8 +100,78 @@ function paint(){
   ${ET.footer()}`;
   ET.painted();
   if(ev && phase === "soon" && !ev.approx){ tick(ev); timer = setInterval(() => tick(ev), 1000); }
-  else if(ev && ev.mine && phase === "now") timer = setInterval(paint, 60000);
+  else if(ev && phase === "now") timer = setInterval(live, 60000);
 }
+
+// раз в минуту во время этапа обновляем только подсветку «сейчас/следующий», без перерисовки страницы и PDF
+function live(){
+  const { evs, i } = current(), ev = evs[i];
+  const m = document.querySelector(".mine"); if(m) m.outerHTML = mineHtml(ev);
+  const b = document.getElementById("allt-body"); if(b) b.innerHTML = allBody(ev);
+  document.querySelectorAll(".mine, .allt").forEach(el => el.classList.add("in"));
+}
+
+/* ---------- все команды этапа: питы, матчи, защита проекта ---------- */
+const ROUNDS = ["practice", "m1", "m2", "m3"];
+const at = (d, h) => new Date(d + "T" + h + ":00+05:00").getTime();
+function slotState(d, from, to){ const n = Date.now(), a = at(d, from), b = at(d, to); return n >= a && n < b ? "now" : n >= b ? "done" : ""; }
+function evData(ev){ return ev && window.EVENT_DATA && window.EVENT_DATA[ev.id]; }
+function teamPlan(X, name){
+  const out = { pit: (X.teams.find(x => x.name === name) || {}).pit };
+  X.matches.forEach(m => { const k = m.teams.indexOf(name); if(k >= 0) out[m.r] = { d: m.d, from: m.from, to: m.to, table: k + 1 }; });
+  X.judging.forEach(j => { const k = j.teams.indexOf(name); if(k >= 0) out.pitch = { d: j.d, from: j.from, to: j.to, room: k + 1 }; });
+  return out;
+}
+function cell(slot, kind, X){
+  if(!slot) return `<td class="muted">—</td>`;
+  const st = slotState(slot.d, slot.from, slot.to);
+  const where = kind === "pitch" ? `${t(UI.room)} ${slot.room} · ${t(UI.cab)} ${X.rooms[slot.room]}` : `${t(UI.tableS)}${slot.table}`;
+  return `<td class="mono ${st ? "s-" + st : ""}"><b>${esc(slot.from)}</b><span>${esc(where)}</span></td>`;
+}
+function allHtml(ev){
+  const X = evData(ev); if(!X) return "";
+  const tab = (v, lbl) => `<button type="button" data-allv="${v}" aria-pressed="${P.view === v}">${esc(t(lbl))}</button>`;
+  if(!P.round){ const n = Date.now(); P.round = ROUNDS.find(r => X.matches.some(m => m.r === r && at(m.d, m.to) > n)) || "practice"; }
+  return `<div class="allt rv" id="allt">
+    <div class="allt-h"><div><h3>${esc(t(UI.all))} <span class="mono">${X.teams.length}</span></h3><p class="muted small">${esc(t(UI.allLead))}</p></div>
+      <div class="allt-tools"><div class="seg-s" role="group">${tab("teams", UI.vTeams)}${tab("matches", UI.vMatches)}${tab("pitch", UI.vPitch)}</div>
+      ${P.view === "teams" ? `<input type="search" id="allt-q" placeholder="${esc(t(UI.find))}" value="${esc(P.q)}" autocomplete="off">` : ""}
+      ${P.view === "matches" ? `<div class="seg-s" role="group">${ROUNDS.map(r => `<button type="button" data-allr="${r}" aria-pressed="${P.round === r}">${esc(t(UI[r]))}</button>`).join("")}</div>` : ""}</div></div>
+    ${P.view === "pitch" ? `<p class="small muted allt-note">${esc(t(UI.pitchNote))}</p>` : P.view === "matches" ? `<p class="small muted allt-note">${esc(t(UI.roundFull[P.round]))} · ${esc(t(UI.lunch))}</p>` : ""}
+    <div class="allt-scroll"><table class="allt-t"><thead>${allHead(X)}</thead><tbody id="allt-body">${allBody(ev)}</tbody></table></div>
+  </div>`;
+}
+function allHead(X){
+  if(P.view === "teams") return `<tr><th>${esc(t(UI.pit))}</th><th>${esc(t(UI.teamCol))}</th>${ROUNDS.map(r => `<th>${esc(t(UI[r]))}</th>`).join("")}<th>${esc(t(UI.pitchCol))}</th></tr>`;
+  if(P.view === "matches") return `<tr><th>${esc(t(UI.time))}</th>${[1, 2, 3, 4].map(k => `<th>${esc(t(UI.table))} ${k}</th>`).join("")}</tr>`;
+  return `<tr><th>${esc(t(UI.time))}</th>${[1, 2, 3, 4, 5, 6].map(k => `<th>Room ${k}<span class="mono">${esc(t(UI.cab))} ${esc(X.rooms[k])}</span></th>`).join("")}</tr>`;
+}
+function allBody(ev){
+  const X = evData(ev); if(!X) return "";
+  const ours = X.teamName, mark = n => n === ours ? ` class="ours"` : "";
+  const name = n => `<span${mark(n)}>${esc(n)}</span>`;
+  if(P.view === "teams"){
+    const q = P.q.trim().toLowerCase();
+    const list = [...X.teams].sort((a, b) => (b.name === ours) - (a.name === ours) || a.pit - b.pit).filter(x => !q || x.name.toLowerCase().includes(q) || String(x.pit) === q);
+    if(!list.length) return `<tr><td colspan="7" class="muted">${esc(t(UI.nothing))}</td></tr>`;
+    return list.map(x => { const p = teamPlan(X, x.name); return `<tr${x.name === ours ? ` class="row-ours"` : ""}><td class="mono">${x.pit}</td><th scope="row">${esc(x.name)}</th>${ROUNDS.map(r => cell(p[r], "m", X)).join("")}${cell(p.pitch, "pitch", X)}</tr>`; }).join("");
+  }
+  const rows = P.view === "matches" ? X.matches.filter(m => m.r === P.round) : X.judging;
+  const cols = P.view === "matches" ? 4 : 6;
+  return rows.map(m => { const st = slotState(m.d, m.from, m.to), has = m.teams.includes(ours);
+    return `<tr class="${st ? "s-" + st : ""}${has ? " row-ours" : ""}"><td class="mono">${esc(m.from)}–${esc(m.to)}</td>${Array.from({ length: cols }, (_, k) => `<td>${m.teams[k] ? name(m.teams[k]) : ""}</td>`).join("")}</tr>`; }).join("");
+}
+document.addEventListener("click", e => {
+  const v = e.target.closest && e.target.closest("[data-allv]"), r = e.target.closest && e.target.closest("[data-allr]");
+  if(!v && !r) return;
+  if(v) P.view = v.dataset.allv; if(r) P.round = r.dataset.allr;
+  const { evs, i } = current(), box = document.getElementById("allt");
+  if(box){ box.outerHTML = allHtml(evs[i]); document.getElementById("allt").classList.add("in"); }
+});
+document.addEventListener("input", e => {
+  if(e.target.id !== "allt-q") return;
+  P.q = e.target.value; const { evs, i } = current(); document.getElementById("allt-body").innerHTML = allBody(evs[i]);
+});
 
 // наши выходы на этапе: текущий подсвечивается, следующий помечен
 function mineHtml(ev){
